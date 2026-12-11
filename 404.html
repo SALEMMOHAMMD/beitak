@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بيتك — الصفحة مش موجودة</title>
+<style>
+  html,body{height:100%}
+  body{margin:0;display:grid;place-content:center;text-align:center;gap:14px;
+       font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+       background:#F4F1EB;color:#15181B;padding:24px}
+  h1{font-size:20px;margin:0;font-weight:700}
+  p{margin:0;color:#6C7176;font-size:14px}
+  a{color:#17624A;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(23,98,74,.35);padding-bottom:1px}
+</style>
+</head>
+<body>
+  <h1>الصفحة مش موجودة</h1>
+  <p>اللينك قديم أو مكتوب غلط.</p>
+  <a id="home" href="./">ارجع للمعرض</a>
+  <script>
+    (function () {
+      // Works both at a domain root and under a project subpath (/beitak/).
+      var p = location.pathname;
+      var i = p.indexOf('/', 1);
+      var base = i === -1 ? '/' : p.slice(0, i + 1);
+      document.getElementById('home').setAttribute('href', base);
+      setTimeout(function () { location.replace(base); }, 1200);
+    })();
+  </script>
+</body>
+</html>
