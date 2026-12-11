@@ -367,17 +367,17 @@
     } else if (p0 === 'c') {
       html = viewCategory(r.parts[1] || 'all');
       var c = cat(r.parts[1]);
-      title = (c ? c.name : 'كل المنتجات') + ' — ألفا';
+      title = (c ? c.name : 'كل المنتجات') + ' — ' + STORE.name;
     } else if (p0 === 'p') {
       html = viewProduct(r.parts[1] || '');
       var pp = prod(r.parts[1]);
-      if (pp) { title = pp.name + ' — ألفا'; hasBar = true; }
+      if (pp) { title = pp.name + ' — ' + STORE.name; hasBar = true; }
     } else if (p0 === 'quote') {
       html = viewQuote(r.params);
-      title = 'اطلب عرض سعر — ألفا';
+      title = 'اطلب عرض سعر — ' + STORE.name;
     } else if (p0 === 'shipping') {
       html = viewShipping();
-      title = 'الشحن والدفع — ألفا';
+      title = 'الشحن والدفع — ' + STORE.name;
     } else {
       html = view404();
     }
