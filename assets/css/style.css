@@ -1,5 +1,5 @@
 /* ==================================================================
-   ألفا — أدوات صحية
+   بيتك — أدوات صحية / Beitak
    ورقة أنماط واحدة. الألوان والخطوط في :root.
 ================================================================== */
 
@@ -327,7 +327,7 @@ body.has-buybar{padding-bottom:78px}
   background:var(--bone);border:1px solid var(--line-2);border-radius:12px;
   padding:12px 14px;transition:border-color .15s ease,background .15s ease;
 }
-.field input[dir="ltr"]{text-align:end;letter-spacing:.02em}
+.field input[dir="ltr"]{text-align:start;letter-spacing:.02em}
 .field textarea{min-height:96px;resize:vertical;line-height:1.7}
 .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--brass);background:#fff}
 .field.has-err input,.field.has-err textarea{border-color:#B4472F}
@@ -429,3 +429,105 @@ body.has-buybar .wa-float{display:none}
   .cat-name{font-size:17px}
 }
 .no-anim .rv{opacity:1 !important;transform:none !important;transition:none !important}
+
+/* ==================================================================
+   اللغة / language switch
+================================================================== */
+.lang-btn{
+  height:34px;min-width:46px;padding:0 11px;border-radius:999px;
+  border:1px solid var(--line-2);color:var(--slate);
+  font-size:12px;font-weight:600;letter-spacing:.02em;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:border-color .18s ease,color .18s ease;
+}
+.lang-btn:hover{border-color:var(--ink);color:var(--ink)}
+@media (max-width:899px){
+  .wa-float{opacity:0;pointer-events:none;transition:opacity .25s ease}
+  body.scrolled .wa-float{opacity:1;pointer-events:auto}
+}
+body.lang-en .card-name{min-height:3.2em}
+body.lang-en .hero h1{letter-spacing:-.025em}
+body.lang-en .sec-link{letter-spacing:.01em}
+.foot-admin{margin-top:2px}
+.foot-admin a{font-size:11.5px;color:var(--slate-2);text-decoration:underline;text-underline-offset:3px}
+.pdp-desc{margin-top:18px;color:var(--slate);font-size:14px}
+
+/* ==================================================================
+   لوحة التحكم / admin
+================================================================== */
+body.is-admin .wa-float{display:none}
+.adm{padding-block:26px 44px;max-width:var(--max)}
+.adm-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.adm h1{font-size:clamp(22px,5.4vw,30px);margin-top:8px}
+.adm-count{color:var(--slate);font-size:13px;margin-top:6px}
+.adm-count b{color:var(--ink)}
+.adm-dirty{color:#B4472F}
+.adm-clean{color:var(--wa)}
+.adm-note{margin-top:14px;background:var(--sand);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;font-size:12.5px;color:var(--ink-2);line-height:1.75}
+.adm-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.adm-status{margin-top:12px;font-size:12.5px;color:var(--wa);background:rgba(23,98,74,.08);border:1px solid rgba(23,98,74,.25);border-radius:10px;padding:9px 12px}
+.adm-status[hidden]{display:none}
+
+.adm-table-wrap{margin-top:18px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);overflow:hidden}
+.adm-table{width:100%;border-collapse:collapse;font-size:13px}
+.adm-table th{text-align:start;font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate-2);padding:11px 12px;border-bottom:1px solid var(--line);background:var(--bone-2)}
+.adm-table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.adm-table tr:last-child td{border-bottom:0}
+.adm-thumb img{width:44px;height:55px;object-fit:cover;border-radius:8px;background:var(--bone-2)}
+.adm-table td b{display:block;font-weight:600;font-size:13px}
+.adm-table td span{display:block;color:var(--slate-2);font-size:11.5px;margin-top:2px}
+.adm-table td i{font-style:normal;color:var(--slate-2);font-size:11.5px}
+.adm-star{color:var(--brass);text-align:center}
+.adm-acts{white-space:nowrap;text-align:end}
+.icobtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-2);display:inline-grid;place-content:center;color:var(--slate);margin-inline-start:6px}
+.icobtn:hover{color:var(--ink);border-color:var(--ink)}
+.icobtn.danger:hover{color:#B4472F;border-color:#B4472F}
+
+.adm-editor{margin-top:18px;border:1px solid var(--line-2);border-radius:var(--r-lg);background:var(--paper);padding:18px}
+.adm-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.adm-editor-head h2{font-size:17px}
+.adm-editor-acts{display:flex;gap:8px}
+.adm-grid{display:grid;gap:12px}
+.adm-grid .field{margin:0}
+.adm-grid .f-wide{grid-column:1/-1}
+.f-hint{display:block;font-size:11px;color:var(--slate-2);margin-top:5px;line-height:1.6}
+.chk{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;margin-bottom:8px;color:var(--ink-2)}
+.chk input{width:auto;margin:0}
+.adm-prev{margin-top:8px}
+.adm-prev img{width:88px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bone-2)}
+.adm-empty{color:var(--slate);margin-top:18px}
+.adm-publish{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.adm-publish h2{font-size:15px;margin-bottom:10px}
+.adm-publish ol{display:grid;gap:8px;list-style:none;counter-reset:pub}
+.adm-publish li{position:relative;padding-inline-start:26px;font-size:13px;color:var(--slate);counter-increment:pub;line-height:1.7}
+.adm-publish li::before{content:counter(pub);position:absolute;inset-inline-start:0;top:1px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line-2);font-size:10px;display:grid;place-content:center;color:var(--brass)}
+
+.adm-gate{max-width:400px;margin:40px auto;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px}
+.adm-gate h1{font-size:22px;margin:8px 0 16px}
+.adm-gate-form .field{margin-bottom:12px}
+.adm-err{color:#B4472F;font-size:12.5px;margin:0 0 10px}
+.adm-err[hidden]{display:none}
+
+@media (min-width:760px){
+  .adm-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:759px){
+  .adm-table thead{display:none}
+  .adm-table,.adm-table tbody,.adm-table tr,.adm-table td{display:block;width:100%}
+  .adm-table tr{border-bottom:1px solid var(--line);padding:10px 12px}
+  .adm-table td{border:0;padding:3px 0;display:flex;gap:10px;align-items:baseline}
+  .adm-table td::before{content:attr(data-label);flex:0 0 82px;font-size:11px;color:var(--slate-2);letter-spacing:.03em}
+  .adm-table td.adm-thumb{display:none}
+  .adm-table td.adm-acts{padding-top:8px;justify-content:flex-end}
+  .adm-table td.adm-acts::before{display:none}
+  .adm-table td b{display:inline}
+  .adm-table td span{display:inline;margin-inline-start:6px}
+}
+.field select{height:50px;padding-block:0}
+
+/* التابلت: العنوان الإنجليزي طويل، فبنصغّره شوية بين ٧٦٨ و١٠٢٣ */
+@media (min-width:768px) and (max-width:1023px){
+  .hero{grid-template-columns:1.1fr 1fr;gap:30px}
+  .hero h1{font-size:clamp(26px,4.2vw,38px)}
+  .hero p{font-size:14.5px}
+}

@@ -17,7 +17,7 @@
 <link rel="preload" as="image" href="assets/img/hero.webp">
 </head>
 <body>
-<a class="skip" href="#app">تخطّى إلى المحتوى</a>
+<a class="skip" href="#app" data-i18n="skip">تخطّى إلى المحتوى</a>
 <header class="site-head" id="siteHead">
   <div class="wrap head-in">
     <a class="brand" href="#/" aria-label="بيتك — الرئيسية">
@@ -28,15 +28,16 @@
       </span>
     </a>
     <nav class="head-nav" aria-label="الأقسام">
-      <a href="#/c/all">كل المنتجات</a>
-      <a href="#/shipping">الشحن والدفع</a>
+      <a href="#/c/all" data-i18n="navAll">كل المنتجات</a>
+      <a href="#/shipping" data-i18n="navShipping">الشحن والدفع</a>
     </nav>
     <div class="head-actions">
-      <a class="btn btn-wa btn-sm" data-wa-generic href="#/quote" aria-label="اطلب عرض سعر على واتساب">
+      <button class="lang-btn" id="langBtn" type="button" lang="en" aria-label="اعرض الموقع بالإنجليزي">English</button>
+      <a class="btn btn-wa btn-sm" data-wa-generic href="#/quote" aria-label="اطلب عرض سعر على واتساب" data-i18n-aria="waAria">
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.42 1.27 4.86L2 22l5.32-1.32a9.9 9.9 0 0 0 4.72 1.2h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.8 14.06c-.24.68-1.4 1.3-1.94 1.35-.54.05-1.04.24-3.5-.73-2.96-1.17-4.82-4.24-4.97-4.44-.14-.2-1.17-1.56-1.17-2.98 0-1.41.74-2.11 1-2.4.26-.29.56-.36.75-.36l.54.01c.17 0 .41-.07.63.48.24.58.8 1.99.87 2.13.07.15.12.32.02.51-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.65-.15.27.1 1.68.79 1.97.94.29.15.48.22.55.34.07.12.07.71-.17 1.39Z"/></svg>
-        <span>واتساب</span>
+        <span data-i18n="waBtn">واتساب</span>
       </a>
-      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="sheet" aria-label="القائمة">
+      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="sheet" aria-label="القائمة" data-i18n-aria="menu">
         <span></span><span></span>
       </button>
     </div>
@@ -46,13 +47,13 @@
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-label="أقسام المعرض">
     <div class="sheet-head">
-      <span class="eyebrow">أقسام المعرض</span>
-      <button class="sheet-x" id="sheetX" aria-label="إغلاق">×</button>
+      <span class="eyebrow" data-i18n="sheetCats">أقسام المعرض</span>
+      <button class="sheet-x" id="sheetX" aria-label="إغلاق" data-i18n-aria="close">×</button>
     </div>
     <nav class="sheet-nav" id="sheetNav"></nav>
     <div class="sheet-foot">
-      <a class="btn btn-ink" href="#/quote" data-close-sheet>اطلب عرض سعر</a>
-      <a class="btn btn-ghost" href="#/shipping" data-close-sheet>الشحن والدفع</a>
+      <a class="btn btn-ink" href="#/quote" data-close-sheet data-i18n="quoteBtn">اطلب عرض سعر</a>
+      <a class="btn btn-ghost" href="#/shipping" data-close-sheet data-i18n="navShipping">الشحن والدفع</a>
     </div>
   </div>
 </div>
@@ -69,30 +70,31 @@
       </div>
     </div>
     <div class="foot-col">
-      <span class="foot-h">الأقسام</span>
+      <span class="foot-h" data-i18n="footCatsH">الأقسام</span>
       <div id="footCats" class="foot-links"></div>
     </div>
     <div class="foot-col">
-      <span class="foot-h">تواصل</span>
+      <span class="foot-h" data-i18n="footContactH">تواصل</span>
       <div class="foot-links">
-        <a data-wa-generic href="#/quote">واتساب</a>
+        <a data-wa-generic href="#/quote" data-i18n="waBtn">واتساب</a>
         <a data-tel href="tel:+201283948336">01283948336</a>
-        <a href="#/shipping">الشحن والدفع</a>
-        <a href="#/quote">اطلب عرض سعر</a>
+        <a href="#/shipping" data-i18n="navShipping">الشحن والدفع</a>
+        <a href="#/quote" data-i18n="quoteBtn">اطلب عرض سعر</a>
       </div>
     </div>
   </div>
   <div class="wrap foot-note">
-    <p>الأسعار والتوفر بيتأكدوا على واتساب قبل الشحن.</p>
-    <p class="foot-demo">الصور توضيحية لحد ما صور كتالوج ألفا توصل. الأكواد والأسعار المعروضة منشورة من موزع معتمد، والسعر النهائي بنأكده على واتساب.</p>
+    <p data-i18n="footNote1">الأسعار والتوفر بيتأكدوا على واتساب قبل الشحن.</p>
+    <p class="foot-demo" data-i18n="footNote2">الصور توضيحية لحد ما صور كتالوج ألفا توصل. الأكواد والأسعار المعروضة منشورة من موزع معتمد، والسعر النهائي بنأكده على واتساب.</p>
+    <p class="foot-admin"><a href="#/admin" data-i18n="footAdmin">لوحة التحكم</a></p>
   </div>
 </footer>
 
-<a class="wa-float" data-wa-generic href="#/quote" aria-label="كلمنا على واتساب">
+<a class="wa-float" data-wa-generic href="#/quote" aria-label="كلمنا على واتساب" data-i18n-aria="waAria">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.42 1.27 4.86L2 22l5.32-1.32a9.9 9.9 0 0 0 4.72 1.2h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.8 14.06c-.24.68-1.4 1.3-1.94 1.35-.54.05-1.04.24-3.5-.73-2.96-1.17-4.82-4.24-4.97-4.44-.14-.2-1.17-1.56-1.17-2.98 0-1.41.74-2.11 1-2.4.26-.29.56-.36.75-.36l.54.01c.17 0 .41-.07.63.48.24.58.8 1.99.87 2.13.07.15.12.32.02.51-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.65-.15.27.1 1.68.79 1.97.94.29.15.48.22.55.34.07.12.07.71-.17 1.39Z"/></svg>
 </a>
 
-<noscript><div class="wrap" style="padding:40px 20px">الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.</div></noscript>
+<noscript><div class="wrap" style="padding:40px 20px" data-i18n="noscript">الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.</div></noscript>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
