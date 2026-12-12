@@ -40,7 +40,8 @@ create table if not exists public.categories (
 create table if not exists public.products (
   id             uuid primary key default gen_random_uuid(),
   category_id    uuid references public.categories(id) on delete set null,
-  slug           text not null unique,
+  slug           text not null unique
+                 check (slug !~ '[\"''<>/\\ ]' and length(slug) between 1 and 80),
   code           text,
   name_ar        text not null,
   name_en        text,
@@ -147,6 +148,84 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+/* ---------------- حماية الطلبات: السعر والإجمالي من السيرفر ----------------
+   العميل بيبعت السعر والإجمالي، وكلهم بيتم تجاهلهم هنا:
+   سعر الوحدة بيتقرا من جدول المنتجات، والإجمالي بيتحسب من البنود.
+   كمان الكمية محدودة، وحالة الطلب الجديد بتتثبت على new.            */
+
+create or replace function public.order_items_price()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare p_price numeric;
+begin
+  if new.qty is null or new.qty < 1 or new.qty > 99 then
+    raise exception 'الكمية لازم تكون بين ١ و٩٩' using errcode = 'check_violation';
+  end if;
+
+  select price into p_price
+  from public.products
+  where id = new.product_id and active = true;
+
+  if p_price is null then
+    raise exception 'المنتج مش متاح أو لسه من غير سعر' using errcode = 'check_violation';
+  end if;
+
+  new.unit_price := p_price;   -- السعر اللي على الموقع، مش اللي العميل بعته
+  return new;
+end $$;
+
+drop trigger if exists order_items_price on public.order_items;
+create trigger order_items_price
+  before insert or update on public.order_items
+  for each row execute function public.order_items_price();
+
+create or replace function public.recalc_order_total()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare oid uuid;
+declare sub numeric;
+begin
+  oid := coalesce(new.order_id, old.order_id);
+  select coalesce(sum(unit_price * qty), 0) into sub
+  from public.order_items where order_id = oid;
+
+  update public.orders
+     set subtotal = sub,
+         total = sub + greatest(coalesce(shipping, 0), 0)
+   where id = oid;
+  return null;
+end $$;
+
+drop trigger if exists order_items_totals on public.order_items;
+create trigger order_items_totals
+  after insert or update or delete on public.order_items
+  for each row execute function public.recalc_order_total();
+
+create or replace function public.orders_guard()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'INSERT' then
+    new.status   := 'new';
+    new.shipping := greatest(coalesce(new.shipping, 0), 0);
+    new.subtotal := 0;
+    new.total    := new.shipping;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists orders_guard on public.orders;
+create trigger orders_guard
+  before insert on public.orders
+  for each row execute function public.orders_guard();
 
 /* ---------------- دوال الأدوار (بتتخطى RLS عشان متلفش على نفسها) ---------------- */
 
@@ -276,6 +355,12 @@ create policy items_delete on public.order_items
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
 on conflict (id) do nothing;
+
+/* حدود الصور: ٣ ميجا و٤ أنواع صور بس — التخزين بيرفض أي حاجة تانية */
+update storage.buckets
+   set file_size_limit = 3145728,
+       allowed_mime_types = array['image/jpeg','image/png','image/webp','image/avif']
+ where id = 'product-images';
 
 drop policy if exists product_images_read on storage.objects;
 create policy product_images_read on storage.objects

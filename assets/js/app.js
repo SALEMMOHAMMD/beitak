@@ -73,10 +73,21 @@
   function imgList(p) {
     return String(p.img || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
   }
+  /* مسار الصورة: بيقبل لينك https أو مسار جوة الموقع أو اسم ملف جوة assets/img،
+     وبيرفض أي حاجة فيها علامات تنصيص أو أقواس أو مسافة (حماية من حقن HTML) */
+  function safeUrl(s) {
+    s = String(s == null ? '' : s).trim();
+    if (!s || /["'<>`\s\\]/.test(s)) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^(assets\/|\/)/.test(s)) return s;
+    if (/^[\w\-.%]+\.(webp|jpe?g|png|avif|svg|gif)$/i.test(s)) return IMG + s;
+    return '';
+  }
   function imgSrc(file) {
-    if (!file) return IMG + 'hero.webp';
-    if (/^(https?:|\/|assets\/)/.test(file)) return file;
-    return IMG + file;
+    return safeUrl(file) || (IMG + 'hero.webp');
+  }
+  function imgAttr(file) {
+    return esc(imgSrc(file));
   }
   function specsOf(p) { return (LANG === 'en' ? p.specsEn : p.specsAr) || p.specsAr || []; }
 
@@ -411,7 +422,7 @@
     var im = imgList(p);
     return '<a class="card" href="#/p/' + p.slug + '">' +
       '<div class="card-fig">' +
-        '<img src="' + imgSrc(im[0]) + '" alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" width="900" height="1125">' +
+        '<img src="' + imgAttr(im[0]) + '" alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" width="900" height="1125">' +
         (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') +
       '</div>' +
       '<div class="card-body">' +
@@ -436,7 +447,7 @@
 
     var catsHtml = CATS.map(function (c) {
       return '<a class="cat" href="#/c/' + c.slug + '">' +
-        '<img src="' + imgSrc(c.img) + '" alt="" loading="lazy" width="900" height="1125">' +
+        '<img src="' + imgAttr(c.img) + '" alt="" loading="lazy" width="900" height="1125">' +
         '<span class="cat-body"><span class="cat-name">' + esc(pick(c.nameAr, c.nameEn)) + '</span>' +
         '<span class="cat-sub">' + esc(pick(c.subAr, c.subEn)) + '</span></span>' +
       '</a>';
@@ -457,7 +468,7 @@
         '</div>' +
       '</div>' +
       '<figure class="hero-fig">' +
-        '<img src="' + IMG + 'hero.webp" alt="' + esc(pick('سماعة دش مربعة جولد وسماعة يد سوداء على حيطة بلون البيج', 'Gold square shower set and a black hand shower on a beige wall')) + '" width="1600" height="1200" fetchpriority="high">' +
+        '<img src="' + IMG + 'hero.webp" alt="' + esc(pick('سماعة دش مربعة جولد وسماعة يد سوداء على حيطة بلون البيج', 'Gold square shower set and a black hand shower on a beige wall')) + '" width="1200" height="900" fetchpriority="high">' +
         '<figcaption class="hero-badge"><b>' + t('heroBadge') + '</b></figcaption>' +
       '</figure>' +
     '</section>' +
@@ -547,8 +558,8 @@
     var ims = imgList(p);
 
     var thumbs = ims.length > 1 ? '<div class="gal-thumbs">' + ims.map(function (im, i) {
-      return '<button class="gal-thumb' + (i === 0 ? ' is-on' : '') + '" data-img="' + imgSrc(im) + '" aria-label="' + esc(pName(p) + ' ' + (i + 1)) + '">' +
-        '<img src="' + imgSrc(im) + '" alt="" width="900" height="1125" loading="lazy"></button>';
+      return '<button class="gal-thumb' + (i === 0 ? ' is-on' : '') + '" data-img="' + imgAttr(im) + '" aria-label="' + esc(pName(p) + ' ' + (i + 1)) + '">' +
+        '<img src="' + imgAttr(im) + '" alt="" width="900" height="1125" loading="lazy"></button>';
     }).join('') + '</div>' : '';
 
     var specs = specsOf(p).map(function (s, i) {
@@ -574,7 +585,7 @@
         '<span>' + esc(pName(p)) + '</span></nav>' +
       '<div class="pdp">' +
         '<div class="pdp-media">' +
-          '<figure class="gal-main" id="galMain"><img src="' + imgSrc(ims[0]) + '" alt="' + esc(pick(p.altAr, p.altEn)) + '" width="900" height="1125">' +
+          '<figure class="gal-main" id="galMain"><img src="' + imgAttr(ims[0]) + '" alt="' + esc(pick(p.altAr, p.altEn)) + '" width="900" height="1125">' +
           '<span class="chip">' + t('illustrative') + '</span></figure>' + thumbs +
         '</div>' +
         '<div class="pdp-info">' +
@@ -720,6 +731,8 @@
     checkoutSubmit: ['ابعت الطلب', 'Send the order'],
     checkoutNeedLogin: ['سجّل دخول الأول عشان نربط الطلب بحسابك وتقدر تتابعه.', 'Sign in first so the order is tied to your account and you can follow it.'],
     checkoutEmpty: ['السلة فاضية، ضيف قطعة الأول.', 'Your cart is empty. Add a piece first.'],
+    checkoutUnpricedT: ['القطع دي لسه من غير سعر', 'These pieces have no price yet'],
+    checkoutUnpricedP: ['القطع دي سعرها بيتأكد من المورد، فمش بتتطلب من السلة. ابعتلنا على واتساب ونجيبلك السعر.', 'These pieces are priced by the supplier, so they cannot be ordered from the cart. Message us on WhatsApp and we will come back with the price.'],
 
     notConfiguredT: ['الموقع لسه مش متوصل بقاعدة البيانات', 'The site is not connected to the database yet'],
     notConfiguredP: ['الحسابات والطلبات بتشتغل بعد ما مشروع Supabase يتوصل من assets/js/config.js. لحد ساعتها المعرض شغال على ملف البيانات الثابت.', 'Accounts and orders work once the Supabase project is connected in assets/js/config.js. Until then the shop runs on the built-in data file.'],
@@ -923,9 +936,9 @@
     var rows = lines.map(function (it) {
       var p = it.p;
       return '<div class="cart-row" data-slug="' + esc(p.slug) + '">' +
-        '<a class="cart-thumb" href="#/p/' + p.slug + '"><img src="' + imgSrc(imgList(p)[0]) + '" alt=""></a>' +
+        '<a class="cart-thumb" href="#/p/' + esc(p.slug) + '"><img src="' + imgSrc(imgList(p)[0]) + '" alt=""></a>' +
         '<div class="cart-main">' +
-          '<a class="cart-name" href="#/p/' + p.slug + '">' + esc(pName(p)) + '</a>' +
+          '<a class="cart-name" href="#/p/' + esc(p.slug) + '">' + esc(pName(p)) + '</a>' +
           '<span class="cart-meta">' + esc(catName(p.cat)) + (p.code ? ' · ' + esc(p.code) : '') + '</span>' +
           '<div class="cart-controls">' +
             '<div class="qty"><button type="button" data-dec aria-label="-">−</button>' +
@@ -963,6 +976,13 @@
     if (!cartLines().length) {
       return '<div class="wrap"><div class="empty"><h1>' + t('cartEmpty') + '</h1><p>' + t('cartEmptyP') + '</p>' +
         '<a class="btn btn-ink" href="#/c/all">' + t('ctaBrowse') + '</a></div></div>';
+    }
+    var unpriced = cartLines().filter(function (it) { return it.p.price == null; });
+    if (unpriced.length) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('checkoutUnpricedT') + '</h1>' +
+        '<p>' + esc(unpriced.map(function (it) { return pName(it.p); }).join('، ')) + '</p>' +
+        '<p>' + t('checkoutUnpricedP') + '</p>' +
+        '<a class="btn btn-wa" href="' + waLink(MSG.generic()) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a></div></div>';
     }
     if (!DB.me) {
       return '<div class="wrap"><div class="empty"><h1>' + t('checkoutNeedLogin') + '</h1>' +
@@ -1213,7 +1233,7 @@
           '<div class="adm-upload"><input type="file" id="a-file" accept="image/*" hidden>' +
           '<button type="button" class="btn btn-ghost btn-sm" id="a-upload">' + t('admUpload') + '</button>' +
           '<span class="muted" id="a-uploadmsg"></span></div>' +
-          '<div class="adm-prev"><img id="a-prev" src="' + imgSrc(imgList(v)[0] || '') + '" alt=""></div></div>' +
+          '<div class="adm-prev"><img id="a-prev" src="' + imgAttr(imgList(v)[0] || '') + '" alt=""></div></div>' +
         fld('a-specsAr', t('admSpecsAr'), specsToText(v.specsAr), { area: true, rows: 5, hint: t('admSpecsHint') }) +
         fld('a-specsEn', t('admSpecsEn'), specsToText(v.specsEn), { area: true, rows: 5, dir: 'ltr', hint: t('admSpecsHint') }) +
         '<div class="field f-wide"><label class="chk"><input type="checkbox" id="a-active"' + (v.active !== false ? ' checked' : '') + '> <span>' + t('admActive') + '</span></label>' +
@@ -1230,7 +1250,7 @@
     if (!list.length) return '<p class="adm-empty">' + t('admEmpty') + '</p>';
     var rows = list.map(function (p) {
       return '<tr class="' + (p.active === false ? 'is-off' : '') + '">' +
-        '<td class="adm-thumb"><img src="' + imgSrc(imgList(p)[0]) + '" alt="" loading="lazy"></td>' +
+        '<td class="adm-thumb"><img src="' + imgAttr(imgList(p)[0]) + '" alt="" loading="lazy"></td>' +
         '<td data-label="' + t('admProduct') + '"><b>' + esc(p.nameAr || p.nameEn) + '</b><span>' + esc(p.nameEn) + '</span></td>' +
         '<td data-label="' + t('admCode') + '" dir="ltr">' + esc(p.code || '—') + '</td>' +
         '<td data-label="' + t('admPrice') + '" dir="ltr">' + (p.price ? money(p.price) : '<i>' + t('admPriceEmpty') + '</i>') + '</td>' +
@@ -1267,7 +1287,9 @@
         '<td data-label="' + t('admOrderNo') + '"><b>#' + esc(o.order_no || '') + '</b></td>' +
         '<td data-label="' + t('admDate') + '"><span>' + fmtDate(o.created_at) + '</span></td>' +
         '<td data-label="' + t('admCustomer') + '"><b>' + esc(o.customer_name) + '</b><span dir="ltr">' + esc(o.phone) + '</span>' +
-          (o.governorate ? '<span>' + esc(o.governorate) + '</span>' : '') + '</td>' +
+          (o.governorate ? '<span>' + esc(o.governorate) + '</span>' : '') +
+          (o.address ? '<span>' + esc(o.address) + '</span>' : '') +
+          (o.notes ? '<span class="adm-order-note">' + esc(o.notes) + '</span>' : '') + '</td>' +
         '<td data-label="' + t('orderItems') + '">' + num(count) + '</td>' +
         '<td data-label="' + t('admTotalCol') + '" dir="ltr">' + money(o.total) + '</td>' +
         '<td data-label="' + t('admStatusCol') + '"><select class="status-sel s-' + esc(o.status) + '" data-order="' + esc(o.id) + '">' + opts + '</select></td>' +
