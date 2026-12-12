@@ -802,6 +802,7 @@
     myOrders: null,
     order: null,
     busy: {},
+    failed: {},
     err: {}
   };
 
@@ -818,10 +819,24 @@
       DB[key] = v;
     }).catch(function (e) {
       DB.err[key] = dbErrText(e);
+      DB.failed[key] = true;
     }).then(function () {
       DB.busy[key] = false;
       render();
     });
+  }
+
+  /* بتحمّل مرة واحدة بس: لو فشلت مرة مش بتحاول تاني في نفس الصفحة */
+  function need(key, fn) {
+    if (DB.busy[key] || DB.failed[key] || DB[key] !== null) return;
+    dbLoad(key, fn);
+  }
+
+  function retry(key, fn) {
+    DB.failed[key] = false;
+    DB.err[key] = '';
+    DB[key] = null;
+    dbLoad(key, fn);
   }
 
   function statusLabel(s) {
@@ -997,8 +1012,8 @@
       var orders = DB.myOrders;
       var list;
       if (orders === null) {
-        list = '<p class="muted">' + t('admPending') + '</p>';
-        dbLoad('myOrders', function () { return BEITAK.myOrders(); });
+        list = DB.failed.myOrders ? '' : '<p class="muted">' + t('admPending') + '</p>';
+        need('myOrders', function () { return BEITAK.myOrders(); });
       } else if (!orders.length) {
         list = '<p class="muted">' + t('noOrders') + '</p>';
       } else {
@@ -1048,8 +1063,9 @@
     }
     var o = DB.order;
     if (!o || o.id !== id) {
-      dbLoad('order', function () { return BEITAK.getOrder(id); });
-      return '<div class="wrap"><div class="empty"><p class="muted">' + t('admPending') + '</p></div></div>';
+      need('order', function () { return BEITAK.getOrder(id); });
+      return '<div class="wrap"><div class="empty"><p class="muted">' +
+        (DB.failed.order ? t('admLoadErr') + esc(DB.err.order || '') : t('admPending')) + '</p></div></div>';
     }
     var items = (o.order_items || []).map(function (it) {
       return '<li><span>' + esc(pick(it.name_ar, it.name_en)) + ' × ' + num(it.qty) + '</span><b>' +
@@ -1210,7 +1226,7 @@
   /* ---------------- قائمة المنتجات ---------------- */
   function viewAdmProducts() {
     var list = DB.adminProducts;
-    if (list === null) return '<p class="muted">' + t('admPending') + '</p>';
+    if (list === null) return DB.failed.adminProducts ? '' : '<p class="muted">' + t('admPending') + '</p>';
     if (!list.length) return '<p class="adm-empty">' + t('admEmpty') + '</p>';
     var rows = list.map(function (p) {
       return '<tr class="' + (p.active === false ? 'is-off' : '') + '">' +
@@ -1240,7 +1256,7 @@
       return '<p class="adm-note">' + t('admSupplierOrders') + '</p>';
     }
     var list = DB.adminOrders;
-    if (list === null) return '<p class="muted">' + t('admPending') + '</p>';
+    if (list === null) return DB.failed.adminOrders ? '' : '<p class="muted">' + t('admPending') + '</p>';
     if (!list.length) return '<p class="adm-empty">' + t('admNoOrders') + '</p>';
     var rows = list.map(function (o) {
       var count = (o.order_items || []).reduce(function (n, it) { return n + (it.qty || 0); }, 0);
@@ -1269,10 +1285,10 @@
     var tab = ADM.tab;
     var body;
     if (tab === 'orders') {
-      if (DB.adminOrders === null) dbLoad('adminOrders', function () { return BEITAK.listOrders(); });
+      if (DB.adminOrders === null) need('adminOrders', function () { return BEITAK.listOrders(); });
       body = viewAdmOrders();
     } else {
-      if (DB.adminProducts === null) dbLoad('adminProducts', function () { return BEITAK.listProductsAdmin(); });
+      if (DB.adminProducts === null) need('adminProducts', function () { return BEITAK.listProductsAdmin(); });
       body = (ADM.editId !== null ? viewAdmEditor() : '') + viewAdmProducts();
     }
     return '<div class="wrap adm" id="admRoot">' +
@@ -1360,7 +1376,7 @@
       if (tabBtn) {
         ADM.tab = tabBtn.getAttribute('data-adm-tab');
         ADM.editId = null; ADM.msg = ''; ADM.err = '';
-        if (ADM.tab === 'orders' && DB.adminOrders === null) dbLoad('adminOrders', function () { return BEITAK.listOrders(); });
+        if (ADM.tab === 'orders' && DB.adminOrders === null) need('adminOrders', function () { return BEITAK.listOrders(); });
         render();
         return;
       }
@@ -1387,7 +1403,7 @@
       var id = e.target.id;
       if (id === 'admAdd') { ADM.editId = ''; ADM.msg = ''; ADM.err = ''; render(); }
       if (id === 'admCancel') { ADM.editId = null; render(); }
-      if (id === 'admReload') { DB.adminProducts = null; ADM.editId = null; render(); }
+      if (id === 'admReload') { retry('adminProducts', function () { return BEITAK.listProductsAdmin(); }); ADM.editId = null; render(); }
       if (id === 'admLogout') {
         BEITAK.signOut().then(function () {
           DB.me = null; DB.adminProducts = null; DB.adminOrders = null; ADM.editId = null; render();
@@ -1856,9 +1872,11 @@
     var sb = BEITAK.client();
     if (sb && sb.auth && sb.auth.onAuthStateChange) {
       sb.auth.onAuthStateChange(function (evt, session) {
-        if (!session && DB.me) {
+        if (evt === 'SIGNED_OUT') {
           DB.me = null; DB.myOrders = null; DB.adminProducts = null; DB.adminOrders = null;
           render();
+        } else if ((evt === 'SIGNED_IN' || evt === 'TOKEN_REFRESHED') && !DB.me) {
+          refreshMe();
         }
       });
     }
