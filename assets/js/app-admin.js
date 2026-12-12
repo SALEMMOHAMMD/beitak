@@ -291,6 +291,17 @@
           '<input type="text" id="supName" placeholder="' + esc(t('supInviteName')) + '"></label>' +
         '<button type="submit" class="btn btn-ink btn-sm" id="supInviteBtn">' + t('supInviteBtn') + '</button>' +
       '</form>' +
+      (ADM.inviteLink
+        ? '<div class="adm-card invite-link">' +
+            '<h2 class="adm-h2">' + t('supLinkH') + '</h2>' +
+            '<p class="hint">' + t('supLinkP') + '</p>' +
+            '<div class="keep-row">' +
+              '<input id="supLink" dir="ltr" readonly value="' + esc(ADM.inviteLink) + '" aria-label="' + t('supLinkH') + '">' +
+              '<button type="button" class="btn btn-ink btn-sm" id="supCopy" data-copy-invite="' + esc(ADM.inviteLink) + '">' + t('supCopy') + '</button>' +
+            '</div>' +
+            '<a class="btn btn-wa btn-block" style="margin-top:8px" href="' + waLink(t('supLinkWa') + '\n' + ADM.inviteLink) + '" target="_blank" rel="noopener">' + ICO.wa + t('supLinkWaBtn') + '</a>' +
+          '</div>'
+        : '') +
       '<h2 class="adm-h2" style="margin:26px 0 10px">' + t('supListH') + '</h2>' +
       (list.length
         ? '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
@@ -335,6 +346,28 @@
   }
 
   /* ---------------- الأحداث ---------------- */
+  /* نسخ لينك الدعوة */
+  function bindInviteCopy(root) {
+    if (!root || root.__inv) return;
+    root.__inv = true;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-copy-invite]') : null;
+      if (!b) return;
+      e.preventDefault();
+      var url = b.getAttribute('data-copy-invite');
+      var field = document.getElementById('supLink');
+      if (field) {
+        field.removeAttribute('readonly'); field.focus(); field.select(); field.setSelectionRange(0, 99999);
+        try { document.execCommand('copy'); } catch (err) {}
+        field.setAttribute('readonly', 'readonly');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) { try { navigator.clipboard.writeText(url); } catch (err) {} }
+      var old = b.textContent;
+      b.textContent = t('orderCopied');
+      window.setTimeout(function () { b.textContent = old; }, 1600);
+    });
+  }
+
   /* تعديل المخزون بضغطة من جدول المنتجات */
   function bindStock(root) {
     if (!root || root.__stk) return;
@@ -386,6 +419,7 @@
     }
     if (!root) return;
     bindStock(root);
+    bindInviteCopy(root);
 
     /* دعوة مورد جديد */
     var invForm = document.getElementById('supInviteForm');
@@ -399,12 +433,16 @@
         if (btn) { btn.disabled = true; btn.textContent = t('admPending'); }
         ADM.msg = ''; ADM.err = '';
         BEITAK.inviteSupplier(email, name).then(function () {
-          return BEITAK.sendInviteEmail(email, location.origin + location.pathname + '?welcome=1');
-        }).then(function () {
-          ADM.msg = t('supInviteSent');
+          /* مفيش إيميل: بنطلع اللينك للمالك يبعته بنفسه على واتساب */
+          ADM.inviteLink = location.origin + location.pathname.replace(/index\.html$/, '') +
+            '?welcome=' + encodeURIComponent(email) + '#/account';
+          ADM.inviteEmail = email;
+          ADM.msg = t('supInviteReady');
           retry('invites', function () { return BEITAK.listSupplierInvites(); });
+          render();
         }).catch(function (e2) {
-          ADM.err = t('supInviteFail') + admErr(e2);
+          var msg = String((e2 && (e2.message || e2.error_description || e2.details)) || e2 || '');
+          ADM.err = /duplicate key/i.test(msg) ? t('supInviteDup') : (t('supInviteFail') + admErr(e2));
           retry('invites', function () { return BEITAK.listSupplierInvites(); });
         });
       });

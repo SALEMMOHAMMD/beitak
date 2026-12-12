@@ -329,6 +329,13 @@
     admStockMinus: ['قلل الكمية', 'Decrease stock'],
     admStockPlus: ['زود الكمية', 'Increase stock'],
     admStockSaved: ['المخزون اتحدث.', 'Stock updated.'],
+    supInviteReady: ['الدعوة اتسجلت. ابعت اللينك للمورد على واتساب.', 'Invite saved. Send the link to the supplier on WhatsApp.'],
+    supLinkH: ['لينك دعوة المورد', 'Supplier invite link'],
+    supLinkP: ['ابعت اللينك ده للمورد على واتساب. لما يفتحه ويكمل حساب بنفس الإيميل، حسابه بيبقى مورد على طول.', 'Send this link to the supplier on WhatsApp. When they open it and finish signing up with that email, their account becomes a supplier automatically.'],
+    supCopy: ['انسخ اللينك', 'Copy link'],
+    supLinkWa: ['لينك دخولك كمورد على بيتك:', 'Your Beitak supplier link:'],
+    supLinkWaBtn: ['ابعت الدعوة على واتساب', 'Send the invite on WhatsApp'],
+    supInviteDup: ['الإيميل ده متسجل بالفعل في قايمة الموردين. اللينك بتاعه في الجدول تحت.', 'That email is already on the supplier list. Its link is in the table below.'],
     admFeatured: ['مميز', 'Featured'],
     admEmpty: ['مفيش منتجات. ابدأ بإضافة منتج.', 'No products yet. Add one to start.'],
     admNewTitle: ['منتج جديد', 'New product'],
@@ -1435,6 +1442,12 @@
     var form = document.getElementById('authForm');
     if (!form) return;
     var mode = 'in';
+    /* رابط دعوة المورد: بيفتح حساب جديد وإيميله متكتوب */
+    var wm = /[?&]welcome=([^&#]*)/.exec(location.search);
+    if (wm && wm[1] && wm[1] !== '1') {
+      var em = document.getElementById('au-email');
+      if (em) { em.value = decodeURIComponent(wm[1]); mode = 'up'; }
+    }
     var tabs = document.getElementById('authTabs');
     if (tabs) {
       tabs.addEventListener('click', function (e) {
@@ -1447,6 +1460,10 @@
         document.getElementById('auSubmit').textContent = mode === 'up' ? t('accountSignup') : t('accountLogin');
         document.getElementById('au-pass').setAttribute('autocomplete', mode === 'up' ? 'new-password' : 'current-password');
       });
+    }
+    if (mode === 'up' && tabs) {
+      var upTab = tabs.querySelector('[data-tab="up"]');
+      if (upTab) upTab.click();
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1825,7 +1842,8 @@
   }
 
   /* المورد اللي جاي من لينك الدعوة بيتودّى على صفحته */
-  if (/[?&]welcome/.test(location.search) && location.hash.indexOf('supplier') < 0) {
+  /* لينك الدعوة بيفتح إنشاء حساب؛ لينك الدخول القديم بيفضل على صفحة المورد */
+  if (/[?&]welcome/.test(location.search) && location.hash.indexOf('supplier') < 0 && location.hash.indexOf('account') < 0) {
     location.hash = '#/supplier';
   }
 

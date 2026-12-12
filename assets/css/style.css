@@ -753,3 +753,12 @@ body.is-admin .wa-float{display:none}
 .stk-btn:disabled{opacity:.45;cursor:progress}
 
 .hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+/* لينك الطلب / لينك الدعوة: على الموبايل الحقل فوق والزرار تحته */
+@media (max-width:420px){
+  .order-keep .keep-row,.invite-link .keep-row{flex-wrap:wrap}
+  .order-keep input,.invite-link input{flex:1 1 100%;width:100%}
+  .order-keep button,.invite-link button{flex:1 1 100%}
+}
+.invite-link .adm-h2{margin-top:0}
+.invite-link input{font-size:11px}
