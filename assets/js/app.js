@@ -166,16 +166,16 @@
     langSwitchAria: ['اعرض الموقع بالإنجليزي', 'Show the site in Arabic'],
     footCatsH: ['الأقسام', 'Categories'],
     footContactH: ['تواصل', 'Contact'],
-    footNote1: ['الأسعار والتوفر بيتأكدوا على واتساب قبل الشحن.', 'Prices and availability are confirmed on WhatsApp before we ship.'],
+    footNote1: ['الأسعار والتوفر بيتأكدوا على رقمك قبل الشحن.', 'Prices and availability are confirmed on your number before we ship.'],
     footNote2: ['الصور توضيحية لحد ما صور كتالوج ألفا توصل. الأكواد والأسعار المعروضة منشورة من موزع معتمد، والسعر النهائي بنأكده على واتساب.',
       'Images are illustrative until ALFA catalogue photos arrive. The codes and prices shown are published by an authorised dealer; we confirm the final price on WhatsApp.'],
     footAdmin: ['لوحة التحكم', 'Admin'],
     noscript: ['الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.', 'This site needs JavaScript. Reach us on WhatsApp 01283948336.'],
 
-    heroEyebrow: ['أدوات صحية — توصيل لكل المحافظات', 'Sanitary ware — delivered across Egypt'],
+    heroEyebrow: ['توصيل لكل المحافظات', 'Delivered across Egypt'],
     heroH1: ['بيتك يبدأ من التفاصيل', 'Your home begins with the details'],
-    heroP: ['سماعات دش، مخارج دفن، صفايات شاور، إكسسوارات، ومرايات بإضاءة. قطع صغيرة بتتشحن لكل المحافظات، والسعر والتوفر بنأكدهم معاك على واتساب قبل الشحن.',
-      'Shower sets, concealed outlets, linear drains, accessories and backlit mirrors. Small pieces we ship to every governorate. Price and stock are confirmed with you on WhatsApp before we ship.'],
+    heroP: ['سماعات دش، مخارج دفن، صفايات شاور، إكسسوارات، ومرايات بإضاءة. قطع صغيرة بتتشحن لكل المحافظات، والسعر والتوفر بنأكدهم معاك على رقمك قبل الشحن.',
+      'Shower sets, concealed outlets, linear drains, accessories and backlit mirrors. Small pieces we ship to every governorate. Price and stock are confirmed with you on your number before we ship.'],
     ctaBrowse: ['اتفرج على المنتجات', 'Browse the products'],
     heroBadge: ['بنشحن لكل المحافظات', 'We ship to every governorate'],
 
@@ -213,7 +213,7 @@
     shipRow1: ['شحن لكل محافظات مصر', 'Shipping to every governorate in Egypt'],
     shipRow2a: ['بيوصل عادة في ', 'Usually arrives in '],
     shipRow3: ['الدفع عند الاستلام', 'Cash on delivery'],
-    shipRow4: ['بنأكد السعر والميعاد على واتساب قبل الشحن', 'We confirm the price and date on WhatsApp before shipping'],
+    shipRow4: ['بنأكد السعر والميعاد على رقمك قبل الشحن', 'We confirm the price and date on your number before shipping'],
 
     home: ['الرئيسية', 'Home'],
     shop: ['المعرض', 'Shop'],
@@ -228,8 +228,8 @@
     specsTitle: ['المواصفات', 'Specifications'],
     stockLabel: ['المخزون', 'Stock'],
     chipSample: ['نموذج', 'Draft'],
-    noteReal: ['الكود والمواصفات منشورين من موزع معتمد لألفا، والسعر المعروض سعر مرجعي للسوق — بنأكد السعر النهائي والميعاد على واتساب قبل الشحن. الصور توضيحية لحد ما صور الكتالوج توصل.',
-      'The code and specs are published by an authorised ALFA dealer and the price shown is a market reference. We confirm the final price and date on WhatsApp before shipping. Images are illustrative until catalogue photos arrive.'],
+    noteReal: ['الكود والمواصفات منشورين من موزع معتمد لألفا، والسعر المعروض سعر مرجعي للسوق — بنأكد السعر النهائي والميعاد على رقمك قبل الشحن. الصور توضيحية لحد ما صور الكتالوج توصل.',
+      'The code and specs are published by an authorised ALFA dealer and the price shown is a market reference. We confirm the final price and date on your number before shipping. Images are illustrative until catalogue photos arrive.'],
     noteSample: ['المراية دي من المورد ولسه من غير كود ولا سعر — بنأكدهم معاك على واتساب. الصور توضيحية.',
       'This mirror comes from the supplier and has no code or price yet, so we confirm both with you on WhatsApp. Images are illustrative.'],
     relatedEyebrow: ['من نفس القسم', 'From the same category'],
@@ -260,7 +260,7 @@
     shipP: ['كل قطع المعرض صغيرة وبتتشحن في كرتونة، فمفيش قطعة محتاجة نقل خاص أو تركيب من عندنا.', 'Every piece here is small and ships in a box, so nothing needs special transport or fitting from us.'],
     shipWhenH: ['ميعاد الوصول', 'When it arrives'],
     shipWhenP1: ['الطلب بيوصل عادة في ', 'Orders usually arrive in '],
-    shipWhenP2: [' من تأكيده. الميعاد بيتأكد معاك على واتساب قبل الشحن، وبيختلف حسب المحافظة.', ' of confirmation. We confirm the date on WhatsApp before shipping, and it varies by governorate.'],
+    shipWhenP2: [' من تأكيده. الميعاد بيتأكد معاك على رقمك قبل الشحن، وبيختلف حسب المحافظة.', ' of confirmation. We confirm the date on your number before shipping, and it varies by governorate.'],
     shipPayH: ['الدفع', 'Payment'],
     shipPayP: ['الدفع عند الاستلام. بتدفع لما الطلب يوصلك، وبعد ما تتأكد إنه هو اللي طلبته.', 'Cash on delivery. You pay when it reaches you, after you have checked it is what you asked for.'],
     shipConfH: ['التأكيد قبل الشحن', 'Before we ship'],
@@ -745,7 +745,7 @@
     added: ['اتضافت للسلة', 'Added to your cart'],
 
     checkoutTitle: ['بيانات الطلب', 'Order details'],
-    checkoutSub: ['اكتب بياناتك، وبنأكد الطلب والسعر على واتساب قبل الشحن.', 'Fill in your details and we confirm the order and price on WhatsApp before shipping.'],
+    checkoutSub: ['اكتب بياناتك وابعت الطلب — من غير حساب. بنأكد الطلب والسعر على رقمك قبل الشحن.', 'Fill in your details and send the order, no account needed. We confirm the order and price on your number before shipping.'],
     checkoutName: ['الاسم', 'Name'],
     checkoutPhone: ['رقم الموبايل', 'Mobile number'],
     checkoutCity: ['المحافظة', 'Governorate'],
@@ -762,7 +762,7 @@
 
     orderTitle: ['طلب رقم', 'Order'],
     orderPlaced: ['وصلنا طلبك', 'We have your order'],
-    orderPlacedP: ['بنأكد السعر والتوفر على واتساب قبل الشحن. هتلاقي الطلب في حسابك.', 'We confirm price and availability on WhatsApp before shipping. The order is saved in your account.'],
+    orderPlacedP: ['بنأكد السعر والتوفر على رقمك قبل الشحن. احتفظ برقم الطلب ده.', 'We confirm price and availability on your number before shipping. Keep this order number.'],
     orderStatus: ['الحالة', 'Status'],
     orderItems: ['القطع', 'Items'],
     orderTotal: ['الإجمالي', 'Total'],
@@ -1150,7 +1150,10 @@
         money(it.line_total != null ? it.line_total : (it.unit_price * it.qty)) + ' ' + t('currency') + '</b></li>';
     }).join('');
     var waMsg = (LANG === 'en' ? 'Hello Beitak, about order #' : 'مرحبًا بيتك، بخصوص طلب رقم ') + (o.order_no || '');
-    return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><a href="#/account">' + t('accountTitle') + '</a><i>/</i><span>#' + esc(o.order_no || '') + '</span></nav>' +
+    var guest = !DB.me;
+    return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i>' +
+      (guest ? '' : '<a href="#/account">' + t('accountTitle') + '</a><i>/</i>') +
+      '<span>#' + esc(o.order_no || '') + '</span></nav>' +
       '<div class="page-head"><span class="eyebrow">' + t('orderTitle') + ' #' + esc(o.order_no || '') + '</span>' +
       '<h1>' + t('orderPlaced') + '</h1><p>' + t('orderPlacedP') + '</p></div>' +
       '<div class="order-box">' +
@@ -1162,7 +1165,9 @@
         '<div class="sum-row is-total"><span>' + t('orderTotal') + '</span><b>' + money(o.total) + ' ' + t('currency') + '</b></div>' +
         '<div class="order-acts">' +
           '<a class="btn btn-wa" href="' + waLink(waMsg) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a>' +
-          '<a class="btn btn-ghost" href="#/account">' + t('orderBack') + '</a>' +
+          (guest
+            ? '<a class="btn btn-ghost" href="#/c/all">' + t('cartContinue') + '</a>'
+            : '<a class="btn btn-ghost" href="#/account">' + t('orderBack') + '</a>') +
         '</div>' +
       '</div>' +
     '</div>';
