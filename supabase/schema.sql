@@ -436,3 +436,22 @@ on conflict (slug) do nothing;
       update public.profiles set role = 'supplier'
       where id = (select id from auth.users where email = 'SUPPLIER-EMAIL');
 =================================================================== */
+-- ==================================================================
+--   الصلاحيات (GRANT) — RLS لوحدها مش كفاية
+--   RLS بتحدد أي صفوف العميل يشوفها، والـ GRANT بيحدد أصلاً يقدر يلمس
+--   الجدول ولا لأ. لازم الاتنين مع بعض، وإلا كل حاجة بترجع 403.
+-- ==================================================================
+grant usage on schema public to anon, authenticated;
+
+grant select on public.categories to anon, authenticated;
+grant insert, update, delete on public.categories to authenticated;
+
+grant select on public.products to anon, authenticated;
+grant insert, update, delete on public.products to authenticated;
+
+grant select, insert, update on public.profiles to authenticated;
+
+grant select, insert, update, delete on public.orders to authenticated;
+grant select, insert, update, delete on public.order_items to authenticated;
+
+grant usage, select on all sequences in schema public to anon, authenticated;
