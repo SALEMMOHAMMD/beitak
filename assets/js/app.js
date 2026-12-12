@@ -21,6 +21,7 @@
 
   /* المنتجات: النسخة المنشورة، أو اللي متعدلت من لوحة التحكم على المتصفح ده */
   var ITEMS = loadProducts();
+  var CATS = CATEGORIES.slice();
 
   function loadProducts() {
     try {
@@ -57,7 +58,7 @@
     return num(n) + ' قطعة';
   }
   function cat(slug) {
-    for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].slug === slug) return CATEGORIES[i];
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].slug === slug) return CATS[i];
     return null;
   }
   function catName(slug) { var c = cat(slug); return c ? pick(c.nameAr, c.nameEn) : ''; }
@@ -78,6 +79,57 @@
     return IMG + file;
   }
   function specsOf(p) { return (LANG === 'en' ? p.specsEn : p.specsAr) || p.specsAr || []; }
+
+
+  /* ---------------- السلة (بتتخزن على المتصفح) ---------------- */
+  var LS_CART = 'beitak:cart';
+
+  function cartGet() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_CART) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function cartSet(a) {
+    try { localStorage.setItem(LS_CART, JSON.stringify(a)); } catch (e) {}
+    updateCartBadge();
+  }
+  function cartAdd(slug, qty) {
+    var a = cartGet(), row = null;
+    for (var i = 0; i < a.length; i++) if (a[i].slug === slug) row = a[i];
+    if (row) row.qty = Math.max(1, (row.qty || 1) + (qty || 1));
+    else a.push({ slug: slug, qty: qty || 1 });
+    cartSet(a);
+  }
+  function cartQty(slug, qty) {
+    var a = cartGet();
+    for (var i = 0; i < a.length; i++) if (a[i].slug === slug) a[i].qty = Math.max(1, qty);
+    cartSet(a);
+  }
+  function cartDrop(slug) {
+    cartSet(cartGet().filter(function (x) { return x.slug !== slug; }));
+  }
+  function cartLines() {
+    return cartGet().map(function (x) {
+      var p = prod(x.slug);
+      return p ? { p: p, qty: Math.max(1, x.qty || 1) } : null;
+    }).filter(Boolean);
+  }
+  function cartCount() {
+    return cartGet().reduce(function (n, x) { return n + (x.qty || 0); }, 0);
+  }
+  function cartSum() {
+    return cartLines().reduce(function (s, it) {
+      return s + (it.p.price == null ? 0 : Number(it.p.price)) * it.qty;
+    }, 0);
+  }
+  function updateCartBadge() {
+    var el = document.getElementById('cartCount');
+    if (!el) return;
+    var n = cartCount();
+    el.textContent = n ? num(n) : '';
+    el.hidden = !n;
+  }
 
   /* ---------------- قاموس النصوص ---------------- */
   var T = {
@@ -382,7 +434,7 @@
   function viewHome() {
     var featured = ITEMS.filter(function (p) { return p.featured; });
 
-    var catsHtml = CATEGORIES.map(function (c) {
+    var catsHtml = CATS.map(function (c) {
       return '<a class="cat" href="#/c/' + c.slug + '">' +
         '<img src="' + imgSrc(c.img) + '" alt="" loading="lazy" width="900" height="1125">' +
         '<span class="cat-body"><span class="cat-name">' + esc(pick(c.nameAr, c.nameEn)) + '</span>' +
@@ -473,7 +525,7 @@
     var list = isAll ? ITEMS.slice() : inCat(slug);
     var title = isAll ? t('allProducts') : pick(c.nameAr, c.nameEn);
     var sub = isAll
-      ? pieces(list.length) + (LANG === 'en' ? ' in ' + num(CATEGORIES.length) + ' categories' : ' في ' + num(CATEGORIES.length) + ' أقسام')
+      ? pieces(list.length) + (LANG === 'en' ? ' in ' + num(CATS.length) + ' categories' : ' في ' + num(CATS.length) + ' أقسام')
       : pick(c.subAr, c.subEn) + ' — ' + pieces(list.length);
 
     return '<div class="wrap">' +
@@ -490,7 +542,7 @@
   function viewProduct(slug) {
     var p = prod(slug);
     if (!p) return view404();
-    var c = cat(p.cat) || CATEGORIES[0];
+    var c = cat(p.cat) || CATS[0];
     var order = waLink(MSG.order(p));
     var ims = imgList(p);
 
@@ -533,7 +585,8 @@
             ? '<div class="price"><b>' + money(p.price) + '</b><span>' + t('currency') + '</span><span class="chip">' + t('priceRef') + '</span></div>'
             : '<div class="price"><b class="ask">' + t('priceAsk') + '</b>' + (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') + '</div>') +
           '<div class="pdp-actions">' +
-            '<a class="btn btn-wa" href="' + order + '" target="_blank" rel="noopener">' + ICO.wa + t('orderWa') + '</a>' +
+            '<a class="btn btn-wa" style="grid-column:1/-1" href="' + order + '" target="_blank" rel="noopener">' + ICO.wa + t('orderWa') + '</a>' +
+            '<button type="button" class="btn btn-ink" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>' +
             '<a class="btn btn-ghost" href="#/quote?p=' + p.slug + '">' + t('quoteBtn') + '</a>' +
           '</div>' +
           '<div class="ship-box">' + shipRows() +
@@ -557,6 +610,7 @@
       (p.price
         ? '<div class="price"><b>' + money(p.price) + '</b><span>' + t('currency') + '</span></div>'
         : '<div class="price"><b class="ask">' + t('priceAsk') + '</b></div>') +
+      '<button type="button" class="btn btn-ink" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>' +
       '<a class="btn btn-wa" href="' + order + '" target="_blank" rel="noopener">' + t('orderWa') + '</a>' +
     '</div>';
   }
@@ -636,63 +690,405 @@
     '</div></div>';
   }
 
-  /* ================================================================
-     لوحة التحكم — #/admin
-     التعديلات بتتحفظ في localStorage، والتصدير بيطلع نفس ملف data.js
-     اللي الموقع بيقراه.
-  ================================================================ */
-  var ADMIN_OK = false;
-  try { ADMIN_OK = sessionStorage.getItem(LS_ADMIN) === '1'; } catch (e) {}
-  var admEditSlug = null; // null = مقفول، '' = منتج جديد، غير كده = بنعدل
+  /* ==================================================================
+     الحساب والسلة والطلبات + لوحة التحكم على Supabase
+     كل النصوص الجديدة بتتضاف على نفس القاموس T
+  ================================================================== */
+  var T2 = {
+    cart: ['السلة', 'Cart'],
+    cartTitle: ['سلة الطلب', 'Your cart'],
+    cartSub: ['راجع القطع قبل ما تكمل، والسعر النهائي بنأكده على واتساب.', 'Check the pieces before you continue. We confirm the final price on WhatsApp.'],
+    cartEmpty: ['السلة فاضية', 'Your cart is empty'],
+    cartEmptyP: ['ضيف قطعة من المعرض وارجع هنا.', 'Add a piece from the shop and come back here.'],
+    cartQty: ['الكمية', 'Qty'],
+    cartRemove: ['شيل', 'Remove'],
+    cartSubtotal: ['إجمالي القطع', 'Subtotal'],
+    cartShippingNote: ['الشحن بيتحدد مع الطلب وبيتأكد على واتساب.', 'Shipping is worked out with the order and confirmed on WhatsApp.'],
+    cartTotal: ['الإجمالي', 'Total'],
+    cartCheckout: ['إتمام الطلب', 'Place the order'],
+    cartContinue: ['كمل تسوق', 'Keep browsing'],
+    addToCart: ['ضيف للسلة', 'Add to cart'],
+    added: ['اتضافت للسلة', 'Added to your cart'],
 
-  function hasDraft() {
-    try { return !!localStorage.getItem(LS_PROD); } catch (e) { return false; }
+    checkoutTitle: ['بيانات الطلب', 'Order details'],
+    checkoutSub: ['اكتب بياناتك، وبنأكد الطلب والسعر على واتساب قبل الشحن.', 'Fill in your details and we confirm the order and price on WhatsApp before shipping.'],
+    checkoutName: ['الاسم', 'Name'],
+    checkoutPhone: ['رقم الموبايل', 'Mobile number'],
+    checkoutCity: ['المحافظة', 'Governorate'],
+    checkoutAddress: ['العنوان بالتفصيل', 'Address'],
+    checkoutNotes: ['ملاحظات', 'Notes'],
+    checkoutSubmit: ['ابعت الطلب', 'Send the order'],
+    checkoutNeedLogin: ['سجّل دخول الأول عشان نربط الطلب بحسابك وتقدر تتابعه.', 'Sign in first so the order is tied to your account and you can follow it.'],
+    checkoutEmpty: ['السلة فاضية، ضيف قطعة الأول.', 'Your cart is empty. Add a piece first.'],
+
+    notConfiguredT: ['الموقع لسه مش متوصل بقاعدة البيانات', 'The site is not connected to the database yet'],
+    notConfiguredP: ['الحسابات والطلبات بتشتغل بعد ما مشروع Supabase يتوصل من assets/js/config.js. لحد ساعتها المعرض شغال على ملف البيانات الثابت.', 'Accounts and orders work once the Supabase project is connected in assets/js/config.js. Until then the shop runs on the built-in data file.'],
+
+    orderTitle: ['طلب رقم', 'Order'],
+    orderPlaced: ['وصلنا طلبك', 'We have your order'],
+    orderPlacedP: ['بنأكد السعر والتوفر على واتساب قبل الشحن. هتلاقي الطلب في حسابك.', 'We confirm price and availability on WhatsApp before shipping. The order is saved in your account.'],
+    orderStatus: ['الحالة', 'Status'],
+    orderItems: ['القطع', 'Items'],
+    orderTotal: ['الإجمالي', 'Total'],
+    orderTalk: ['كلمنا على واتساب', 'Message us on WhatsApp'],
+    orderBack: ['كل طلباتي', 'All my orders'],
+    statusNew: ['جديد', 'New'],
+    statusConfirmed: ['متأكد', 'Confirmed'],
+    statusShipped: ['اتشحن', 'Shipped'],
+    statusDelivered: ['اتسلم', 'Delivered'],
+    statusCancelled: ['ملغي', 'Cancelled'],
+
+    accountTitle: ['حسابي', 'My account'],
+    accountSub: ['سجل دخول عشان تطلب وتتابع طلباتك.', 'Sign in to order and follow your orders.'],
+    accountLogin: ['تسجيل الدخول', 'Sign in'],
+    accountSignup: ['حساب جديد', 'Create account'],
+    accountEmail: ['الإيميل', 'Email'],
+    accountPass: ['كلمة السر', 'Password'],
+    accountName: ['الاسم', 'Name'],
+    accountPhone: ['الموبايل', 'Phone'],
+    accountSignout: ['خروج', 'Sign out'],
+    myOrders: ['طلباتي', 'My orders'],
+    noOrders: ['مفيش طلبات لسه.', 'No orders yet.'],
+    accountRole: ['نوع الحساب', 'Account type'],
+    roleOwner: ['مالك', 'Owner'],
+    roleSupplier: ['مورد', 'Supplier'],
+    roleCustomer: ['عميل', 'Customer'],
+    accountPassHint: ['٦ حروف على الأقل.', 'At least 6 characters.'],
+    errEmail: ['اكتب إيميل مظبوط.', 'Enter a valid email.'],
+    errPass: ['كلمة السر لازم ٦ حروف على الأقل.', 'The password needs at least 6 characters.'],
+    errName: ['اكتب اسمك.', 'Enter your name.'],
+    errLogin: ['الإيميل أو كلمة السر غلط.', 'Wrong email or password.'],
+    errSignup: ['مش قادر أعمل الحساب. لو الإيميل مستخدم، سجّل دخول.', 'Could not create the account. If the email is taken, sign in instead.'],
+    signupCheckEmail: ['اتعمل الحساب. لو الإيميل عليه تأكيد، افتح الرسالة وأكد الحساب وبعدين سجّل دخول.', 'Account created. If email confirmation is on, open the message, confirm, then sign in.'],
+    needLoginFirst: ['سجّل دخول الأول.', 'Sign in first.'],
+
+    admTabProducts: ['المنتجات', 'Products'],
+    admTabOrders: ['الطلبات', 'Orders'],
+    admNotStaff: ['الحساب ده مش مسموح له يدخل لوحة التحكم', 'This account is not allowed in the admin'],
+    admNotStaffP: ['الحساب لازم يكون مالك أو مورد. اطلب من المالك يغيّر الدور من جدول profiles.', 'The account needs the owner or supplier role. Ask the owner to change the role in the profiles table.'],
+    admSetupH: ['وصّل Supabase في ٤ خطوات', 'Connect Supabase in four steps'],
+    admSetup1: ['اعمل مشروع مجاني على supabase.com.', 'Create a free project on supabase.com.'],
+    admSetup2: ['من SQL Editor شغّل ملف supabase/schema.sql اللي في مجلد الموقع.', 'In the SQL Editor, run supabase/schema.sql from the site folder.'],
+    admSetup3: ['من Project Settings → API خد الـ URL والـ anon key وحطهم في assets/js/config.js.', 'From Project Settings → API take the URL and the anon key and paste them into assets/js/config.js.'],
+    admSetup4: ['سجّل حسابك من #/account، وبعدين خلّي دورك owner بالسطر اللي في آخر ملف schema.sql.', 'Sign up at #/account, then set your role to owner with the line at the end of schema.sql.'],
+    admUpload: ['ارفع صورة', 'Upload image'],
+    admUploading: ['بيرفع…', 'Uploading…'],
+    admOrderNo: ['رقم الطلب', 'Order'],
+    admCustomer: ['العميل', 'Customer'],
+    admDate: ['التاريخ', 'Date'],
+    admTotalCol: ['الإجمالي', 'Total'],
+    admStatusCol: ['الحالة', 'Status'],
+    admNoOrders: ['مفيش طلبات لسه.', 'No orders yet.'],
+    admSupplierOrders: ['المورد مش بيشوف الطلبات، الطلبات للمالك بس.', 'The supplier does not see orders; only the owner does.'],
+    admRefresh: ['تحديث', 'Refresh'],
+    admSaveErr: ['حصلت مشكلة أثناء الحفظ: ', 'Something went wrong while saving: '],
+    admLoadErr: ['مش قادر أقرا البيانات: ', 'Could not load the data: '],
+    admConfirmDelete: ['تحذف المنتج ده نهائي؟', 'Delete this product for good?'],
+    admActive: ['ظاهر', 'Live'],
+    admHiddenCol: ['مخفي', 'Hidden'],
+    admImgUrl: ['لينك الصورة', 'Image URL'],
+    admUploadHint: ['ارفع صورة (بتترفع على Supabase Storage) أو الصق لينك.', 'Upload a file (it goes to Supabase Storage) or paste a URL.'],
+    admPending: ['بيحمّل…', 'Loading…']
+  };
+  for (var _k in T2) if (T2.hasOwnProperty(_k)) T[_k] = T2[_k];
+
+  /* ---------------- حالة قاعدة البيانات ---------------- */
+  var DB = {
+    catalogTried: false,
+    adminProducts: null,
+    adminOrders: null,
+    me: null,
+    meTried: false,
+    myOrders: null,
+    order: null,
+    busy: {},
+    err: {}
+  };
+
+  function dbErrText(e) {
+    if (!e) return '';
+    return e.message || e.error_description || e.details || String(e);
   }
-  function saveDraft(arr) {
-    ITEMS = arr;
-    try { localStorage.setItem(LS_PROD, JSON.stringify(arr)); } catch (e) {}
+
+  function dbLoad(key, fn) {
+    if (DB.busy[key]) return;
+    DB.busy[key] = true;
+    DB.err[key] = '';
+    Promise.resolve().then(fn).then(function (v) {
+      DB[key] = v;
+    }).catch(function (e) {
+      DB.err[key] = dbErrText(e);
+    }).then(function () {
+      DB.busy[key] = false;
+      render();
+    });
   }
-  function clearDraft() {
-    try { localStorage.removeItem(LS_PROD); } catch (e) {}
-    ITEMS = PRODUCTS.slice();
+
+  function statusLabel(s) {
+    var map = { new: 'statusNew', confirmed: 'statusConfirmed', shipped: 'statusShipped', delivered: 'statusDelivered', cancelled: 'statusCancelled' };
+    return t(map[s] || 'statusNew');
   }
+
+  function roleLabel(r) {
+    return t(r === 'owner' ? 'roleOwner' : r === 'supplier' ? 'roleSupplier' : 'roleCustomer');
+  }
+
+  function fmtDate(iso) {
+    try {
+      var d = new Date(iso);
+      return d.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { day: '2-digit', month: 'short', year: 'numeric' }) +
+        ' · ' + d.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return iso || ''; }
+  }
+
+  function refreshMe() {
+    if (!BEITAK.configured()) { DB.me = null; DB.meTried = true; return; }
+    BEITAK.profile().then(function (p) {
+      DB.me = p; DB.meTried = true; render();
+    }).catch(function () { DB.me = null; DB.meTried = true; render(); });
+  }
+
+  /* ---------------- السلة ---------------- */
+  var LS_CART = 'beitak:cart';
+
+  function cartGet() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_CART) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function cartSet(a) {
+    try { localStorage.setItem(LS_CART, JSON.stringify(a)); } catch (e) {}
+    updateCartBadge();
+  }
+  function cartAdd(slug, qty) {
+    var a = cartGet();
+    var row = null;
+    for (var i = 0; i < a.length; i++) if (a[i].slug === slug) row = a[i];
+    if (row) row.qty = Math.max(1, (row.qty || 1) + (qty || 1));
+    else a.push({ slug: slug, qty: qty || 1 });
+    cartSet(a);
+  }
+  function cartQty(slug, qty) {
+    var a = cartGet();
+    for (var i = 0; i < a.length; i++) if (a[i].slug === slug) a[i].qty = Math.max(1, qty);
+    cartSet(a);
+  }
+  function cartDrop(slug) {
+    cartSet(cartGet().filter(function (x) { return x.slug !== slug; }));
+  }
+  function cartLines() {
+    return cartGet().map(function (x) {
+      var p = prod(x.slug);
+      return p ? { p: p, qty: Math.max(1, x.qty || 1) } : null;
+    }).filter(Boolean);
+  }
+  function cartCount() {
+    return cartGet().reduce(function (n, x) { return n + (x.qty || 0); }, 0);
+  }
+  function cartSum() {
+    return cartLines().reduce(function (s, it) { return s + (it.p.price == null ? 0 : Number(it.p.price)) * it.qty; }, 0);
+  }
+  function updateCartBadge() {
+    var el = document.getElementById('cartCount');
+    if (!el) return;
+    var n = cartCount();
+    el.textContent = n ? num(n) : '';
+    el.hidden = !n;
+  }
+
+  /* ---------------- صفحة السلة ---------------- */
+  function viewCart() {
+    var lines = cartLines();
+    if (!lines.length) {
+      return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><span>' + t('cart') + '</span></nav>' +
+        '<div class="empty"><h1>' + t('cartEmpty') + '</h1><p>' + t('cartEmptyP') + '</p>' +
+        '<a class="btn btn-ink" href="#/c/all">' + t('ctaBrowse') + '</a></div></div>';
+    }
+    var rows = lines.map(function (it) {
+      var p = it.p;
+      return '<div class="cart-row" data-slug="' + esc(p.slug) + '">' +
+        '<a class="cart-thumb" href="#/p/' + p.slug + '"><img src="' + imgSrc(imgList(p)[0]) + '" alt=""></a>' +
+        '<div class="cart-main">' +
+          '<a class="cart-name" href="#/p/' + p.slug + '">' + esc(pName(p)) + '</a>' +
+          '<span class="cart-meta">' + esc(catName(p.cat)) + (p.code ? ' · ' + esc(p.code) : '') + '</span>' +
+          '<div class="cart-controls">' +
+            '<div class="qty"><button type="button" data-dec aria-label="-">−</button>' +
+            '<span>' + num(it.qty) + '</span>' +
+            '<button type="button" data-inc aria-label="+">+</button></div>' +
+            '<button type="button" class="cart-del" data-del>' + t('cartRemove') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cart-price">' + (p.price == null
+          ? '<b class="ask">' + t('priceAsk') + '</b>'
+          : '<b>' + money(p.price * it.qty) + '</b><span>' + t('currency') + '</span>') + '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><span>' + t('cart') + '</span></nav>' +
+      '<div class="page-head"><span class="eyebrow">' + t('cart') + '</span><h1>' + t('cartTitle') + '</h1><p>' + t('cartSub') + '</p></div>' +
+      '<div class="cart-wrap">' +
+        '<div class="cart-list">' + rows + '</div>' +
+        '<aside class="cart-sum">' +
+          '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(cartSum()) + ' ' + t('currency') + '</b></div>' +
+          '<p class="sum-note">' + t('cartShippingNote') + '</p>' +
+          '<a class="btn btn-ink btn-block" href="#/checkout">' + t('cartCheckout') + '</a>' +
+          '<a class="btn btn-ghost btn-block" href="#/c/all" style="margin-top:8px">' + t('cartContinue') + '</a>' +
+        '</aside>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------------- إتمام الطلب ---------------- */
+  function viewCheckout() {
+    if (!BEITAK.configured()) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('notConfiguredT') + '</h1><p>' + t('notConfiguredP') + '</p>' +
+        '<a class="btn btn-ink" href="#/admin">' + t('admSetupH') + '</a></div></div>';
+    }
+    if (!cartLines().length) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('cartEmpty') + '</h1><p>' + t('cartEmptyP') + '</p>' +
+        '<a class="btn btn-ink" href="#/c/all">' + t('ctaBrowse') + '</a></div></div>';
+    }
+    if (!DB.me) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('checkoutNeedLogin') + '</h1>' +
+        '<a class="btn btn-ink" href="#/account?next=checkout">' + t('checkoutLogin') + '</a></div></div>';
+    }
+    var me = DB.me;
+    var lines = cartLines().map(function (it) {
+      return '<li><span>' + esc(pName(it.p)) + ' × ' + num(it.qty) + '</span><b>' +
+        (it.p.price == null ? t('priceAsk') : money(it.p.price * it.qty) + ' ' + t('currency')) + '</b></li>';
+    }).join('');
+
+    return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><a href="#/cart">' + t('cart') + '</a><i>/</i><span>' + t('checkoutTitle') + '</span></nav>' +
+      '<div class="page-head"><span class="eyebrow">' + t('cartCheckout') + '</span><h1>' + t('checkoutTitle') + '</h1><p>' + t('checkoutSub') + '</p></div>' +
+      '<div class="checkout-wrap">' +
+        '<form class="form-card" id="checkoutForm" novalidate>' +
+          '<div class="field" id="c-name"><label for="ck-name">' + t('checkoutName') + '</label>' +
+            '<input id="ck-name" type="text" autocomplete="name" value="' + esc(me.fullName) + '"><span class="err">' + t('errName') + '</span></div>' +
+          '<div class="field" id="c-phone"><label for="ck-phone">' + t('checkoutPhone') + '</label>' +
+            '<input id="ck-phone" type="tel" dir="ltr" autocomplete="tel" value="' + esc(me.phone) + '" placeholder="01xxxxxxxxx"><span class="err">' + t('errPhone') + '</span></div>' +
+          '<div class="field"><label for="ck-city">' + t('checkoutCity') + '</label>' +
+            '<input id="ck-city" type="text" autocomplete="address-level1" placeholder="' + t('phCity') + '"></div>' +
+          '<div class="field"><label for="ck-addr">' + t('checkoutAddress') + '</label>' +
+            '<textarea id="ck-addr" rows="2" placeholder="' + t('phNotes') + '"></textarea></div>' +
+          '<div class="field"><label for="ck-notes">' + t('checkoutNotes') + ' <small>' + t('optional') + '</small></label>' +
+            '<input id="ck-notes" type="text"></div>' +
+          '<div class="form-actions"><button class="btn btn-ink btn-block" type="submit" id="ckSubmit">' + t('checkoutSubmit') + '</button></div>' +
+          '<p class="hint" id="ckErr" hidden></p>' +
+        '</form>' +
+        '<aside class="cart-sum">' +
+          '<h2 class="sum-h">' + t('orderItems') + '</h2>' +
+          '<ul class="sum-list">' + lines + '</ul>' +
+          '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(cartSum()) + ' ' + t('currency') + '</b></div>' +
+          '<p class="sum-note">' + t('cartShippingNote') + '</p>' +
+        '</aside>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------------- حسابي ---------------- */
+  function viewAccount(params) {
+    var next = params && params.get('next');
+    if (!BEITAK.configured()) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('notConfiguredT') + '</h1><p>' + t('notConfiguredP') + '</p>' +
+        '<a class="btn btn-ink" href="#/admin">' + t('admSetupH') + '</a></div></div>';
+    }
+    if (DB.me) {
+      var orders = DB.myOrders;
+      var list;
+      if (orders === null) {
+        list = '<p class="muted">' + t('admPending') + '</p>';
+        dbLoad('myOrders', function () { return BEITAK.myOrders(); });
+      } else if (!orders.length) {
+        list = '<p class="muted">' + t('noOrders') + '</p>';
+      } else {
+        list = '<div class="order-list">' + orders.map(function (o) {
+          return '<a class="order-row" href="#/order/' + o.id + '">' +
+            '<div><b>#' + esc(o.order_no || '') + '</b><span>' + fmtDate(o.created_at) + '</span></div>' +
+            '<div class="order-meta"><span class="badge s-' + esc(o.status) + '">' + statusLabel(o.status) + '</span>' +
+            '<b>' + money(o.total) + ' ' + t('currency') + '</b></div>' +
+          '</a>';
+        }).join('') + '</div>';
+      }
+      return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><span>' + t('accountTitle') + '</span></nav>' +
+        '<div class="page-head"><span class="eyebrow">' + t('accountTitle') + '</span><h1>' + esc(DB.me.fullName || DB.me.email) + '</h1>' +
+        '<p>' + esc(DB.me.email) + ' · ' + roleLabel(DB.me.role) + '</p></div>' +
+        '<div class="account-acts"><button type="button" class="btn btn-ghost btn-sm" id="accOut">' + t('accountSignout') + '</button>' +
+        (BEITAK.isStaff(DB.me.role) ? '<a class="btn btn-ghost btn-sm" href="#/admin">' + t('admTitle') + '</a>' : '') + '</div>' +
+        '<h2 class="sec-h">' + t('myOrders') + '</h2>' + list +
+      '</div>';
+    }
+    return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><span>' + t('accountTitle') + '</span></nav>' +
+      '<div class="account-wrap">' +
+        '<div class="page-head"><span class="eyebrow">' + t('accountTitle') + '</span><h1>' + t('accountTitle') + '</h1><p>' + t('accountSub') + '</p></div>' +
+        '<form class="form-card" id="authForm" data-next="' + esc(next || '') + '" novalidate>' +
+          '<div class="tabs" id="authTabs">' +
+            '<button type="button" class="tab is-on" data-tab="in">' + t('accountLogin') + '</button>' +
+            '<button type="button" class="tab" data-tab="up">' + t('accountSignup') + '</button>' +
+          '</div>' +
+          '<div class="field" id="a-name-wrap" hidden><label for="au-name">' + t('accountName') + '</label>' +
+            '<input id="au-name" type="text" autocomplete="name"></div>' +
+          '<div class="field" id="a-phone-wrap" hidden><label for="au-phone">' + t('accountPhone') + '</label>' +
+            '<input id="au-phone" type="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx"></div>' +
+          '<div class="field" id="a-email"><label for="au-email">' + t('accountEmail') + '</label>' +
+            '<input id="au-email" type="email" dir="ltr" autocomplete="email"><span class="err">' + t('errEmail') + '</span></div>' +
+          '<div class="field" id="a-pass"><label for="au-pass">' + t('accountPass') + '</label>' +
+            '<input id="au-pass" type="password" dir="ltr" autocomplete="current-password"><span class="err">' + t('errPass') + '</span></div>' +
+          '<div class="form-actions"><button class="btn btn-ink btn-block" type="submit" id="auSubmit">' + t('accountLogin') + '</button></div>' +
+          '<p class="hint" id="auMsg" hidden></p>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------------- صفحة طلب ---------------- */
+  function viewOrder(id) {
+    if (!BEITAK.configured()) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('notConfiguredT') + '</h1><p>' + t('notConfiguredP') + '</p></div></div>';
+    }
+    var o = DB.order;
+    if (!o || o.id !== id) {
+      dbLoad('order', function () { return BEITAK.getOrder(id); });
+      return '<div class="wrap"><div class="empty"><p class="muted">' + t('admPending') + '</p></div></div>';
+    }
+    var items = (o.order_items || []).map(function (it) {
+      return '<li><span>' + esc(pick(it.name_ar, it.name_en)) + ' × ' + num(it.qty) + '</span><b>' +
+        money(it.line_total != null ? it.line_total : (it.unit_price * it.qty)) + ' ' + t('currency') + '</b></li>';
+    }).join('');
+    var waMsg = (LANG === 'en' ? 'Hello Beitak, about order #' : 'مرحبًا بيتك، بخصوص طلب رقم ') + (o.order_no || '');
+    return '<div class="wrap"><nav class="crumbs"><a href="#/">' + t('home') + '</a><i>/</i><a href="#/account">' + t('accountTitle') + '</a><i>/</i><span>#' + esc(o.order_no || '') + '</span></nav>' +
+      '<div class="page-head"><span class="eyebrow">' + t('orderTitle') + ' #' + esc(o.order_no || '') + '</span>' +
+      '<h1>' + t('orderPlaced') + '</h1><p>' + t('orderPlacedP') + '</p></div>' +
+      '<div class="order-box">' +
+        '<div class="order-top"><span class="badge s-' + esc(o.status) + '">' + statusLabel(o.status) + '</span>' +
+        '<span class="muted">' + fmtDate(o.created_at) + '</span></div>' +
+        '<ul class="sum-list">' + items + '</ul>' +
+        '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(o.subtotal) + ' ' + t('currency') + '</b></div>' +
+        (Number(o.shipping) ? '<div class="sum-row"><span>' + t('secShipEyebrow') + '</span><b>' + money(o.shipping) + ' ' + t('currency') + '</b></div>' : '') +
+        '<div class="sum-row is-total"><span>' + t('orderTotal') + '</span><b>' + money(o.total) + ' ' + t('currency') + '</b></div>' +
+        '<div class="order-acts">' +
+          '<a class="btn btn-wa" href="' + waLink(waMsg) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a>' +
+          '<a class="btn btn-ghost" href="#/account">' + t('orderBack') + '</a>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ==================================================================
+     لوحة التحكم على Supabase — منتجات + طلبات
+  ================================================================== */
+  var ADM = { tab: 'products', editId: null, saving: false, msg: '', err: '' };
 
   function slugify(s) {
     return String(s || '').toLowerCase()
       .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-')
       .replace(/^-+|-+$/g, '').slice(0, 48) || 'item';
   }
-  function uniqueSlug(base, skip) {
-    var s = base, i = 2;
-    while (ITEMS.some(function (p) { return p.slug === s && p.slug !== skip; })) { s = base + '-' + (i++); }
-    return s;
-  }
   function specArr(a) {
     return Array.isArray(a) ? a.filter(function (x) {
       return Array.isArray(x) && x.length >= 2;
     }).map(function (x) { return [String(x[0]), String(x[1])]; }) : [];
   }
-  function normalize(p) {
-    var nameAr = String(p.nameAr || '').trim();
-    var nameEn = String(p.nameEn || '').trim();
-    var catSlug = CATEGORIES.some(function (c) { return c.slug === p.cat; }) ? p.cat : CATEGORIES[0].slug;
-    var price = (p.price === '' || p.price == null || isNaN(Number(p.price))) ? null : Number(p.price);
-    return {
-      slug: String(p.slug || slugify(nameEn || nameAr)),
-      cat: catSlug,
-      nameAr: nameAr, nameEn: nameEn,
-      shortAr: String(p.shortAr || ''), shortEn: String(p.shortEn || ''),
-      descAr: String(p.descAr || ''), descEn: String(p.descEn || ''),
-      price: price,
-      code: String(p.code == null ? '' : p.code),
-      stockAr: String(p.stockAr || ''), stockEn: String(p.stockEn || ''),
-      img: String(p.img || ''),
-      altAr: String(p.altAr || nameAr), altEn: String(p.altEn || nameEn),
-      specsAr: specArr(p.specsAr), specsEn: specArr(p.specsEn),
-      featured: !!p.featured, sample: !!p.sample
-    };
-  }
-
   function specsToText(a) {
     return (a || []).map(function (x) { return x[0] ? x[0] + ': ' + x[1] : x[1]; }).join('\n');
   }
@@ -705,100 +1101,58 @@
     });
   }
 
-  /* ---------- تصدير / استيراد ---------- */
-  function buildDataFile() {
-    var head = '/* ==================================================================\n' +
-      '   بيتك — بيانات المعرض / Beitak store data\n' +
-      '   الملف ده متصدّر من لوحة التحكم (#/admin).\n' +
-      '   حطه مكان assets/js/data.js في مجلد الموقع، وبعدين git add -A &&\n' +
-      '   git commit -m "تحديث المنتجات" && git push.\n' +
-      '   البيانات جوة const PRODUCTS مكتوبة JSON صافي، عشان تقدر تستوردها تاني.\n' +
-      '=================================================================== */\n\n';
-    return head +
-      'const STORE = ' + JSON.stringify(STORE, null, 2) + ';\n\n' +
-      'const CATEGORIES = ' + JSON.stringify(CATEGORIES, null, 2) + ';\n\n' +
-      'const PRODUCTS = ' + JSON.stringify(ITEMS, null, 2) + ';\n';
-  }
+  function admErr(e) { return e ? (e.message || e.details || String(e)) : ''; }
 
-  function doExport() {
-    var text = buildDataFile();
-    var blob = new Blob([text], { type: 'text/javascript;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'data.js';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-    status(t('admExportNote'));
-  }
-
-  function parseDataFile(text) {
-    var m = /const\s+PRODUCTS\s*=/.exec(text);
-    var start = m ? text.indexOf('[', m.index) : text.indexOf('[');
-    if (start < 0) throw new Error('no array');
-    var depth = 0, inStr = false, escd = false, end = -1;
-    for (var k = start; k < text.length; k++) {
-      var ch = text.charAt(k);
-      if (inStr) {
-        if (escd) escd = false;
-        else if (ch === '\\') escd = true;
-        else if (ch === '"') inStr = false;
-        continue;
-      }
-      if (ch === '"') { inStr = true; continue; }
-      if (ch === '[') depth++;
-      else if (ch === ']') { depth--; if (depth === 0) { end = k; break; } }
+  /* ---------------- الدخول والصلاحيات ---------------- */
+  function viewAdmGate() {
+    if (!BEITAK.configured()) {
+      return '<div class="wrap"><div class="adm-gate">' +
+        '<span class="eyebrow">' + t('admTitle') + '</span>' +
+        '<h1>' + t('admSetupH') + '</h1>' +
+        '<ol class="setup-steps">' +
+          '<li>' + t('admSetup1') + '</li>' +
+          '<li>' + t('admSetup2') + '</li>' +
+          '<li>' + t('admSetup3') + '</li>' +
+          '<li>' + t('admSetup4') + '</li>' +
+        '</ol>' +
+        '<p class="hint">' + t('notConfiguredP') + '</p>' +
+      '</div></div>';
     }
-    if (end < 0) throw new Error('unbalanced');
-    var arr = JSON.parse(text.slice(start, end + 1));
-    if (!Array.isArray(arr) || !arr.length) throw new Error('not array');
-    var ok = arr.every(function (x) {
-      return x && typeof x === 'object' && (typeof x.nameAr === 'string' || typeof x.nameEn === 'string');
-    });
-    if (!ok) throw new Error('not products');
-    return arr;
-  }
-
-  function status(msg) {
-    var el = document.getElementById('admStatus');
-    if (!el) return;
-    el.textContent = msg;
-    el.hidden = false;
-    window.clearTimeout(status._t);
-    status._t = window.setTimeout(function () { el.hidden = true; }, 6000);
-  }
-
-  /* ---------- شاشة الدخول ---------- */
-  function viewAdminGate() {
+    if (!DB.me) {
+      return '<div class="wrap"><div class="adm-gate">' +
+        '<span class="eyebrow">' + t('admTitle') + '</span>' +
+        '<h1>' + t('accountLogin') + '</h1>' +
+        '<form id="admAuth" class="adm-gate-form" novalidate>' +
+          '<div class="field"><label for="admEmail">' + t('accountEmail') + '</label>' +
+            '<input id="admEmail" type="email" dir="ltr" autocomplete="email"></div>' +
+          '<div class="field"><label for="admPass">' + t('accountPass') + '</label>' +
+            '<input id="admPass" type="password" dir="ltr" autocomplete="current-password"></div>' +
+          '<p class="adm-err" id="admErr" hidden></p>' +
+          '<button class="btn btn-ink btn-block" type="submit">' + t('admEnter') + '</button>' +
+        '</form>' +
+        '<p class="hint"><a href="#/account">' + t('accountSignup') + '</a></p>' +
+      '</div></div>';
+    }
     return '<div class="wrap"><div class="adm-gate">' +
-      '<span class="eyebrow">' + t('admTitle') + '</span>' +
-      '<h1>' + t('admSignIn') + '</h1>' +
-      '<form id="admLogin" class="adm-gate-form" novalidate>' +
-        '<div class="field"><label for="admPass">' + t('admPass') + '</label>' +
-        '<input id="admPass" type="password" autocomplete="current-password" dir="ltr" autofocus></div>' +
-        '<p class="adm-err" id="admErr" hidden>' + t('admWrong') + '</p>' +
-        '<button class="btn btn-ink btn-block" type="submit">' + t('admEnter') + '</button>' +
-      '</form>' +
-      '<p class="hint">' + t('admPassHint') + '</p>' +
-      '<p class="hint"><a href="#/">' + t('admBack') + '</a></p>' +
+      '<h1>' + t('admNotStaff') + '</h1><p class="hint">' + t('admNotStaffP') + '</p>' +
+      '<p class="hint">' + esc(DB.me.email) + ' · ' + roleLabel(DB.me.role) + '</p>' +
+      '<a class="btn btn-ghost btn-block" href="#/account">' + t('accountTitle') + '</a>' +
     '</div></div>';
   }
 
-  /* ---------- المحرر ---------- */
-  function viewEditor() {
-    var isNew = admEditSlug === '';
-    var p = isNew ? null : prod(admEditSlug);
-    if (!isNew && !p) { admEditSlug = null; return ''; }
+  /* ---------------- محرر المنتج ---------------- */
+  function viewAdmEditor() {
+    var p = null;
+    if (ADM.editId && DB.adminProducts) {
+      for (var i = 0; i < DB.adminProducts.length; i++) if (DB.adminProducts[i].id === ADM.editId) p = DB.adminProducts[i];
+    }
     var v = p || {
-      slug: '', cat: CATEGORIES[0].slug, nameAr: '', nameEn: '', shortAr: '', shortEn: '',
-      descAr: '', descEn: '', price: null, code: '', stockAr: '', stockEn: '',
-      img: '', specsAr: [], specsEn: [], featured: false, sample: false
+      id: '', slug: '', cat: (CATS[0] || {}).slug || '', nameAr: '', nameEn: '', shortAr: '', shortEn: '',
+      descAr: '', descEn: '', price: null, code: '', stockAr: '', stockEn: '', img: '',
+      specsAr: [], specsEn: [], featured: false, sample: false, active: true
     };
-    var catOpts = CATEGORIES.map(function (c) {
-      return '<option value="' + c.slug + '"' + (c.slug === v.cat ? ' selected' : '') + '>' +
-        esc(pick(c.nameAr, c.nameEn)) + '</option>';
+    var catOpts = CATS.map(function (c) {
+      return '<option value="' + c.slug + '"' + (c.slug === v.cat ? ' selected' : '') + '>' + esc(pick(c.nameAr, c.nameEn)) + '</option>';
     }).join('');
 
     function fld(id, label, val, opts) {
@@ -806,9 +1160,7 @@
       var input = opts.area
         ? '<textarea id="' + id + '" rows="' + (opts.rows || 3) + '"' + (opts.dir ? ' dir="' + opts.dir + '"' : '') + '>' + esc(val) + '</textarea>'
         : '<input id="' + id + '" autocomplete="off" type="' + (opts.type || 'text') + '" value="' + esc(val) + '"' +
-          (opts.dir ? ' dir="' + opts.dir + '"' : '') +
-          (opts.ph ? ' placeholder="' + esc(opts.ph) + '"' : '') +
-          (opts.step ? ' step="' + opts.step + '" min="0"' : '') + '>';
+          (opts.dir ? ' dir="' + opts.dir + '"' : '') + (opts.step ? ' step="' + opts.step + '" min="0"' : '') + '>';
       return '<div class="field' + (opts.wide ? ' f-wide' : '') + '">' +
         '<label for="' + id + '">' + esc(label) + '</label>' + input +
         (opts.hint ? '<span class="f-hint">' + esc(opts.hint) + '</span>' : '') +
@@ -816,9 +1168,9 @@
       '</div>';
     }
 
-    return '<form class="adm-editor" id="admForm" autocomplete="off" data-slug="' + esc(isNew ? '' : v.slug) + '" novalidate>' +
+    return '<form class="adm-editor" id="admForm" autocomplete="off" data-id="' + esc(v.id || '') + '" novalidate>' +
       '<div class="adm-editor-head">' +
-        '<h2>' + (isNew ? t('admNewTitle') : t('admEditTitle')) + '</h2>' +
+        '<h2>' + (p ? t('admEditTitle') : t('admNewTitle')) + '</h2>' +
         '<div class="adm-editor-acts">' +
           '<button type="button" class="btn btn-ghost btn-sm" id="admCancel">' + t('admCancel') + '</button>' +
           '<button type="submit" class="btn btn-ink btn-sm">' + t('admSave') + '</button>' +
@@ -835,102 +1187,132 @@
         fld('a-descEn', t('admDescEn'), v.descEn, { area: true, rows: 4, dir: 'ltr' }) +
         fld('a-code', t('admCode'), v.code, { dir: 'ltr' }) +
         fld('a-price', t('admPrice'), v.price == null ? '' : v.price, { type: 'number', step: '1', dir: 'ltr', hint: t('admPriceHint') }) +
-        '<div class="field"><label for="a-cat">' + t('admCat') + '</label>' +
-          '<select id="a-cat">' + catOpts + '</select></div>' +
-        fld('a-slug', t('admSlug'), isNew ? '' : v.slug, { dir: 'ltr', hint: t('admSlugHint') }) +
+        '<div class="field"><label for="a-cat">' + t('admCat') + '</label><select id="a-cat">' + catOpts + '</select></div>' +
+        fld('a-slug', t('admSlug'), v.slug, { dir: 'ltr', hint: t('admSlugHint') }) +
         fld('a-stockAr', t('admStock') + ' — AR', v.stockAr) +
         fld('a-stockEn', t('admStock') + ' — EN', v.stockEn, { dir: 'ltr' }) +
-        '<div class="field f-wide"><label for="a-img">' + t('admImg') + '</label>' +
-          '<input id="a-img" autocomplete="off" type="text" dir="ltr" value="' + esc(v.img) + '" placeholder="ss-square-gold.webp">' +
-          '<span class="f-hint">' + t('admImgHint') + '</span>' +
+        '<div class="field f-wide"><label for="a-img">' + t('admImgUrl') + '</label>' +
+          '<input id="a-img" autocomplete="off" type="text" dir="ltr" value="' + esc(v.img) + '" placeholder="https://… أو ss-square-gold.webp">' +
+          '<span class="f-hint">' + t('admUploadHint') + '</span>' +
+          '<div class="adm-upload"><input type="file" id="a-file" accept="image/*" hidden>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="a-upload">' + t('admUpload') + '</button>' +
+          '<span class="muted" id="a-uploadmsg"></span></div>' +
           '<div class="adm-prev"><img id="a-prev" src="' + imgSrc(imgList(v)[0] || '') + '" alt=""></div></div>' +
         fld('a-specsAr', t('admSpecsAr'), specsToText(v.specsAr), { area: true, rows: 5, hint: t('admSpecsHint') }) +
         fld('a-specsEn', t('admSpecsEn'), specsToText(v.specsEn), { area: true, rows: 5, dir: 'ltr', hint: t('admSpecsHint') }) +
-        '<div class="field f-wide"><label class="chk"><input type="checkbox" id="a-featured"' + (v.featured ? ' checked' : '') + '> <span>' + t('admFeatured') + '</span></label>' +
+        '<div class="field f-wide"><label class="chk"><input type="checkbox" id="a-active"' + (v.active !== false ? ' checked' : '') + '> <span>' + t('admActive') + '</span></label>' +
+          '<label class="chk"><input type="checkbox" id="a-featured"' + (v.featured ? ' checked' : '') + '> <span>' + t('admFeatured') + '</span></label>' +
           '<label class="chk"><input type="checkbox" id="a-sample"' + (v.sample ? ' checked' : '') + '> <span>' + t('admSample') + '</span></label></div>' +
       '</div>' +
     '</form>';
   }
 
-  /* ---------- اللوحة ---------- */
-  function viewAdmin() {
-    if (!ADMIN_OK) return viewAdminGate();
-
-    var rows = ITEMS.map(function (p) {
-      return '<tr>' +
+  /* ---------------- قائمة المنتجات ---------------- */
+  function viewAdmProducts() {
+    var list = DB.adminProducts;
+    if (list === null) return '<p class="muted">' + t('admPending') + '</p>';
+    if (!list.length) return '<p class="adm-empty">' + t('admEmpty') + '</p>';
+    var rows = list.map(function (p) {
+      return '<tr class="' + (p.active === false ? 'is-off' : '') + '">' +
         '<td class="adm-thumb"><img src="' + imgSrc(imgList(p)[0]) + '" alt="" loading="lazy"></td>' +
         '<td data-label="' + t('admProduct') + '"><b>' + esc(p.nameAr || p.nameEn) + '</b><span>' + esc(p.nameEn) + '</span></td>' +
         '<td data-label="' + t('admCode') + '" dir="ltr">' + esc(p.code || '—') + '</td>' +
         '<td data-label="' + t('admPrice') + '" dir="ltr">' + (p.price ? money(p.price) : '<i>' + t('admPriceEmpty') + '</i>') + '</td>' +
         '<td data-label="' + t('admCat') + '">' + esc(catName(p.cat)) + '</td>' +
         '<td data-label="' + t('admStock') + '">' + esc(pick(p.stockAr, p.stockEn) || '—') + '</td>' +
+        '<td data-label="' + t('admActive') + '">' + (p.active === false ? '<i>' + t('admHiddenCol') + '</i>' : '✓') + '</td>' +
         '<td data-label="' + t('admFeatured') + '" class="adm-star">' + (p.featured ? '★' : '·') + '</td>' +
         '<td class="adm-acts">' +
-          '<button type="button" class="icobtn" data-edit="' + esc(p.slug) + '" aria-label="' + t('admEdit') + '">' + ICO.edit + '</button>' +
-          '<button type="button" class="icobtn danger" data-del="' + esc(p.slug) + '" aria-label="' + t('admDelete') + '">' + ICO.trash + '</button>' +
+          '<button type="button" class="icobtn" data-edit="' + esc(p.id) + '" aria-label="' + t('admEdit') + '">' + ICO.edit + '</button>' +
+          '<button type="button" class="icobtn danger" data-del="' + esc(p.id) + '" aria-label="' + t('admDelete') + '">' + ICO.trash + '</button>' +
         '</td>' +
       '</tr>';
     }).join('');
+    return '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+      '<th></th><th>' + t('admProduct') + '</th><th>' + t('admCode') + '</th><th>' + t('admPrice') + '</th>' +
+      '<th>' + t('admCat') + '</th><th>' + t('admStock') + '</th><th>' + t('admActive') + '</th><th>' + t('admFeatured') + '</th><th></th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
 
+  /* ---------------- الطلبات ---------------- */
+  function viewAdmOrders() {
+    if (DB.me.role !== 'owner') {
+      return '<p class="adm-note">' + t('admSupplierOrders') + '</p>';
+    }
+    var list = DB.adminOrders;
+    if (list === null) return '<p class="muted">' + t('admPending') + '</p>';
+    if (!list.length) return '<p class="adm-empty">' + t('admNoOrders') + '</p>';
+    var rows = list.map(function (o) {
+      var count = (o.order_items || []).reduce(function (n, it) { return n + (it.qty || 0); }, 0);
+      var opts = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'].map(function (s) {
+        return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + statusLabel(s) + '</option>';
+      }).join('');
+      return '<tr>' +
+        '<td data-label="' + t('admOrderNo') + '"><b>#' + esc(o.order_no || '') + '</b></td>' +
+        '<td data-label="' + t('admDate') + '"><span>' + fmtDate(o.created_at) + '</span></td>' +
+        '<td data-label="' + t('admCustomer') + '"><b>' + esc(o.customer_name) + '</b><span dir="ltr">' + esc(o.phone) + '</span>' +
+          (o.governorate ? '<span>' + esc(o.governorate) + '</span>' : '') + '</td>' +
+        '<td data-label="' + t('orderItems') + '">' + num(count) + '</td>' +
+        '<td data-label="' + t('admTotalCol') + '" dir="ltr">' + money(o.total) + '</td>' +
+        '<td data-label="' + t('admStatusCol') + '"><select class="status-sel s-' + esc(o.status) + '" data-order="' + esc(o.id) + '">' + opts + '</select></td>' +
+      '</tr>';
+    }).join('');
+    return '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+      '<th>' + t('admOrderNo') + '</th><th>' + t('admDate') + '</th><th>' + t('admCustomer') + '</th>' +
+      '<th>' + t('orderItems') + '</th><th>' + t('admTotalCol') + '</th><th>' + t('admStatusCol') + '</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  /* ---------------- اللوحة ---------------- */
+  function viewAdmin() {
+    if (!BEITAK.configured() || !DB.me || !BEITAK.isStaff(DB.me.role)) return viewAdmGate();
+    var tab = ADM.tab;
+    var body;
+    if (tab === 'orders') {
+      if (DB.adminOrders === null) dbLoad('adminOrders', function () { return BEITAK.listOrders(); });
+      body = viewAdmOrders();
+    } else {
+      if (DB.adminProducts === null) dbLoad('adminProducts', function () { return BEITAK.listProductsAdmin(); });
+      body = (ADM.editId !== null ? viewAdmEditor() : '') + viewAdmProducts();
+    }
     return '<div class="wrap adm" id="admRoot">' +
       '<div class="adm-top">' +
-        '<div>' +
-          '<span class="eyebrow">' + t('admTitle') + '</span>' +
-          '<h1>' + t('admTitle') + '</h1>' +
-          '<p class="adm-count"><b>' + num(ITEMS.length) + '</b> ' + t('admStats') + ' · ' +
-            (hasDraft() ? '<span class="adm-dirty">' + t('admDirty') + '</span>' : '<span class="adm-clean">' + t('admClean') + '</span>') + '</p>' +
-        '</div>' +
+        '<div><span class="eyebrow">' + t('admTitle') + '</span><h1>' + t('admTitle') + '</h1>' +
+          '<p class="adm-count">' + esc(DB.me.email) + ' · ' + roleLabel(DB.me.role) + '</p></div>' +
         '<div class="adm-top-acts">' +
           '<button type="button" class="btn btn-ghost btn-sm" id="admLogout">' + t('admLogout') + '</button>' +
         '</div>' +
       '</div>' +
-
-      '<p class="adm-note">' + t('admLocalNote') + '</p>' +
-
-      '<div class="adm-toolbar">' +
-        '<button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" id="admExport">' + t('admExport') + '</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" id="admImportBtn">' + t('admImport') + '</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" id="admReset">' + t('admReset') + '</button>' +
-        '<input type="file" id="admFile" accept=".js,.json,text/javascript" hidden>' +
+      (ADM.msg ? '<p class="adm-status">' + esc(ADM.msg) + '</p>' : '') +
+      (ADM.err ? '<p class="adm-status is-err">' + esc(ADM.err) + '</p>' : '') +
+      (DB.err.catalog ? '<p class="adm-status is-err">' + t('admLoadErr') + esc(DB.err.catalog) + '</p>' : '') +
+      (DB.err.adminProducts ? '<p class="adm-status is-err">' + t('admLoadErr') + esc(DB.err.adminProducts) + '</p>' : '') +
+      '<div class="tabs adm-tabs">' +
+        '<button type="button" class="tab' + (tab === 'products' ? ' is-on' : '') + '" data-adm-tab="products">' + t('admTabProducts') + '</button>' +
+        '<button type="button" class="tab' + (tab === 'orders' ? ' is-on' : '') + '" data-adm-tab="orders">' + t('admTabOrders') + '</button>' +
       '</div>' +
-      '<p class="adm-status" id="admStatus" hidden></p>' +
-
-      (admEditSlug !== null ? viewEditor() : '') +
-
-      (ITEMS.length
-        ? '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
-            '<th></th><th>' + t('admProduct') + '</th><th>' + t('admCode') + '</th><th>' + t('admPrice') + '</th>' +
-            '<th>' + t('admCat') + '</th><th>' + t('admStock') + '</th><th>' + t('admFeatured') + '</th><th></th>' +
-          '</tr></thead><tbody>' + rows + '</tbody></table></div>'
-        : '<p class="adm-empty">' + t('admEmpty') + '</p>') +
-
-      '<section class="adm-publish">' +
-        '<h2>' + t('admPublishH') + '</h2>' +
-        '<ol>' +
-          '<li>' + t('admPub1') + '</li>' +
-          '<li>' + t('admPub2') + '</li>' +
-          '<li>' + t('admPub3') + '</li>' +
-          '<li>' + t('admPub4') + '</li>' +
-        '</ol>' +
-      '</section>' +
+      (tab === 'products'
+        ? '<div class="adm-toolbar"><button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="admReload">' + t('admRefresh') + '</button></div>'
+        : '') +
+      body +
     '</div>';
   }
 
-  function readForm(form) {
+  function readAdmForm(form) {
     function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
     var nameAr = val('a-nameAr').trim();
     if (!nameAr) {
-      var wrap = document.getElementById('f-nameAr');
-      if (wrap) wrap.classList.add('has-err');
-      var inp = document.getElementById('a-nameAr');
-      if (inp) inp.focus();
+      var w = document.getElementById('f-nameAr');
+      if (w) w.classList.add('has-err');
+      document.getElementById('a-nameAr').focus();
       return null;
     }
-    var editing = form.getAttribute('data-slug') || '';
+    var id = form.getAttribute('data-id') || '';
     var base = slugify(val('a-slug').trim() || val('a-nameEn').trim() || nameAr);
-    return normalize({
-      slug: uniqueSlug(base, editing),
+    return {
+      id: id || undefined,
+      slug: base,
       cat: val('a-cat'),
       nameAr: nameAr,
       nameEn: val('a-nameEn').trim(),
@@ -938,7 +1320,7 @@
       shortEn: val('a-shortEn').trim(),
       descAr: val('a-descAr').trim(),
       descEn: val('a-descEn').trim(),
-      price: val('a-price').trim(),
+      price: val('a-price').trim() === '' ? null : Number(val('a-price')),
       code: val('a-code').trim(),
       stockAr: val('a-stockAr').trim(),
       stockEn: val('a-stockEn').trim(),
@@ -946,131 +1328,257 @@
       specsAr: textToSpecs(val('a-specsAr')),
       specsEn: textToSpecs(val('a-specsEn')),
       featured: document.getElementById('a-featured').checked,
-      sample: document.getElementById('a-sample').checked
-    });
-  }
-
-  function importFile(input) {
-    var file = input.files && input.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () {
-      try {
-        var arr = parseDataFile(String(reader.result));
-        var next = arr.map(normalize);
-        if (!next.length) throw new Error('empty');
-        var seen = {};
-        next.forEach(function (p) {
-          var s = p.slug, i = 2;
-          while (seen[s]) { s = p.slug + '-' + (i++); }
-          seen[s] = 1;
-          p.slug = s;
-        });
-        saveDraft(next);
-        admEditSlug = null;
-        render();
-        status(t('admImportOk') + num(next.length) + t('admImportedRest'));
-      } catch (e) {
-        status(t('admImportErr'));
-      }
-      input.value = '';
+      sample: document.getElementById('a-sample').checked,
+      active: document.getElementById('a-active').checked
     };
-    reader.readAsText(file, 'utf-8');
   }
 
+  /* ---------------- الأحداث ---------------- */
   function initAdmin() {
     var root = document.getElementById('admRoot');
-    var login = document.getElementById('admLogin');
-    if (login) {
-      login.addEventListener('submit', function (e) {
+    var gateAuth = document.getElementById('admAuth');
+    if (gateAuth) {
+      gateAuth.addEventListener('submit', function (e) {
         e.preventDefault();
-        var v = (document.getElementById('admPass').value || '').trim();
-        if (v && v === String(STORE.adminPass || '')) {
-          ADMIN_OK = true;
-          try { sessionStorage.setItem(LS_ADMIN, '1'); } catch (err) {}
-          render();
-        } else {
-          var er = document.getElementById('admErr');
-          if (er) er.hidden = false;
-          document.getElementById('admPass').select();
-        }
+        var email = document.getElementById('admEmail').value.trim();
+        var pass = document.getElementById('admPass').value;
+        var errEl = document.getElementById('admErr');
+        BEITAK.signIn(email, pass).then(function () {
+          return BEITAK.profile();
+        }).then(function (p) {
+          DB.me = p; DB.adminProducts = null; DB.adminOrders = null; render();
+        }).catch(function (e2) {
+          if (errEl) { errEl.textContent = t('errLogin'); errEl.hidden = false; }
+        });
       });
       return;
     }
     if (!root) return;
 
-    function on(id, fn) {
-      var el = document.getElementById(id);
-      if (el) el.addEventListener('click', fn);
-    }
-    on('admAdd', function () { admEditSlug = ''; render(); });
-    on('admExport', doExport);
-    on('admImportBtn', function () {
-      var f = document.getElementById('admFile');
-      if (f) f.click();
-    });
-    on('admReset', function () {
-      if (window.confirm(t('admResetAsk'))) { clearDraft(); admEditSlug = null; render(); }
-    });
-    on('admLogout', function () {
-      ADMIN_OK = false;
-      try { sessionStorage.removeItem(LS_ADMIN); } catch (e) {}
-      admEditSlug = null;
-      render();
-    });
-    on('admCancel', function () { admEditSlug = null; render(); });
-
-    var file = document.getElementById('admFile');
-    if (file) file.addEventListener('change', function () { importFile(file); });
-
     root.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('[data-edit],[data-del]') : null;
-      if (!b) return;
-      if (b.hasAttribute('data-edit')) {
-        admEditSlug = b.getAttribute('data-edit');
+      var tabBtn = e.target.closest ? e.target.closest('[data-adm-tab]') : null;
+      if (tabBtn) {
+        ADM.tab = tabBtn.getAttribute('data-adm-tab');
+        ADM.editId = null; ADM.msg = ''; ADM.err = '';
+        if (ADM.tab === 'orders' && DB.adminOrders === null) dbLoad('adminOrders', function () { return BEITAK.listOrders(); });
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        var s = b.getAttribute('data-del');
-        if (window.confirm(t('admDeleteAsk'))) {
-          saveDraft(ITEMS.filter(function (p) { return p.slug !== s; }));
-          admEditSlug = null;
+        return;
+      }
+      var b = e.target.closest ? e.target.closest('[data-edit],[data-del]') : null;
+      if (b) {
+        if (b.hasAttribute('data-edit')) {
+          ADM.editId = b.getAttribute('data-edit');
+          ADM.msg = ''; ADM.err = '';
           render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (window.confirm(t('admConfirmDelete'))) {
+          BEITAK.deleteProduct(b.getAttribute('data-del')).then(function () {
+            DB.adminProducts = null;
+            ADM.editId = null;
+            ADM.msg = t('admSaved');
+            render();
+          }).catch(function (e3) {
+            ADM.err = t('admSaveErr') + admErr(e3);
+            render();
+          });
         }
+        return;
+      }
+      var id = e.target.id;
+      if (id === 'admAdd') { ADM.editId = ''; ADM.msg = ''; ADM.err = ''; render(); }
+      if (id === 'admCancel') { ADM.editId = null; render(); }
+      if (id === 'admReload') { DB.adminProducts = null; ADM.editId = null; render(); }
+      if (id === 'admLogout') {
+        BEITAK.signOut().then(function () {
+          DB.me = null; DB.adminProducts = null; DB.adminOrders = null; ADM.editId = null; render();
+        });
+      }
+    });
+
+    root.addEventListener('change', function (e) {
+      var sel = e.target;
+      if (sel && sel.classList && sel.classList.contains('status-sel')) {
+        var oid = sel.getAttribute('data-order');
+        BEITAK.setOrderStatus(oid, sel.value).then(function () {
+          sel.className = 'status-sel s-' + sel.value;
+          ADM.msg = t('admSaved');
+          render();
+        }).catch(function (e4) {
+          ADM.err = t('admSaveErr') + admErr(e4);
+          render();
+        });
       }
     });
 
     var form = document.getElementById('admForm');
-    if (form) {
-      var img = document.getElementById('a-img');
-      var prev = document.getElementById('a-prev');
-      if (img && prev) {
-        img.addEventListener('input', function () {
-          prev.src = imgSrc(imgList({ img: img.value })[0] || '');
-        });
-      }
-      var nameAr = document.getElementById('a-nameAr');
-      if (nameAr) nameAr.addEventListener('input', function () {
-        var wrap = document.getElementById('f-nameAr');
-        if (wrap && wrap.classList.contains('has-err')) wrap.classList.remove('has-err');
-      });
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var p = readForm(form);
-        if (!p) return;
-        var editing = form.getAttribute('data-slug');
-        var next;
-        if (editing) {
-          next = ITEMS.map(function (x) { return x.slug === editing ? p : x; });
-        } else {
-          next = ITEMS.concat([p]);
-        }
-        saveDraft(next);
-        admEditSlug = null;
-        render();
-        status(t('admSaved'));
+    if (!form) return;
+
+    var img = document.getElementById('a-img');
+    var prev = document.getElementById('a-prev');
+    if (img && prev) {
+      img.addEventListener('input', function () {
+        prev.src = imgSrc(imgList({ img: img.value })[0] || '');
       });
     }
+    var fileInput = document.getElementById('a-file');
+    var uploadBtn = document.getElementById('a-upload');
+    if (uploadBtn && fileInput) {
+      uploadBtn.addEventListener('click', function () { fileInput.click(); });
+      fileInput.addEventListener('change', function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        var msg = document.getElementById('a-uploadmsg');
+        if (msg) msg.textContent = t('admUploading');
+        var hint = document.getElementById('a-nameEn') ? document.getElementById('a-nameEn').value : '';
+        BEITAK.uploadImage(f, slugify(hint || 'product')).then(function (url) {
+          if (img) { img.value = url; img.dispatchEvent(new Event('input')); }
+          if (msg) msg.textContent = '';
+        }).catch(function (e5) {
+          if (msg) msg.textContent = admErr(e5);
+        });
+      });
+    }
+    var nameAr = document.getElementById('a-nameAr');
+    if (nameAr) nameAr.addEventListener('input', function () {
+      var w = document.getElementById('f-nameAr');
+      if (w && w.classList.contains('has-err')) w.classList.remove('has-err');
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = readAdmForm(form);
+      if (!p) return;
+      ADM.saving = true;
+      BEITAK.saveProduct(p, CATS).then(function () {
+        ADM.saving = false;
+        DB.adminProducts = null;
+        ADM.editId = null;
+        ADM.msg = t('admSaved');
+        render();
+      }).catch(function (e6) {
+        ADM.saving = false;
+        ADM.err = t('admSaveErr') + admErr(e6);
+        render();
+      });
+    });
+  }
+
+  /* ---------------- السلة / الطلب / الحساب ---------------- */
+  function initCart() {
+    var list = document.querySelector('.cart-list');
+    if (!list) return;
+    list.addEventListener('click', function (e) {
+      var row = e.target.closest ? e.target.closest('.cart-row') : null;
+      if (!row) return;
+      var slug = row.getAttribute('data-slug');
+      var cur = 0;
+      cartGet().forEach(function (x) { if (x.slug === slug) cur = x.qty || 1; });
+      if (e.target.closest('[data-inc]')) { cartQty(slug, cur + 1); render(); }
+      else if (e.target.closest('[data-dec]')) { cartQty(slug, Math.max(1, cur - 1)); render(); }
+      else if (e.target.closest('[data-del]')) { cartDrop(slug); render(); }
+    });
+  }
+
+  function initCheckout() {
+    var form = document.getElementById('checkoutForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('ck-name').value.trim();
+      var phone = document.getElementById('ck-phone').value.trim();
+      var city = document.getElementById('ck-city').value.trim();
+      var addr = document.getElementById('ck-addr').value.trim();
+      var notes = document.getElementById('ck-notes').value.trim();
+      var okName = name.length >= 2;
+      var okPhone = /^01[0125]\d{8}$/.test(phone.replace(/[\s\-()]/g, '').replace(/^\+?20/, '0'));
+      document.getElementById('c-name').classList.toggle('has-err', !okName);
+      document.getElementById('c-phone').classList.toggle('has-err', !okPhone);
+      if (!okName || !okPhone) return;
+      var btn = document.getElementById('ckSubmit');
+      btn.disabled = true;
+      var items = cartLines().map(function (it) {
+        return {
+          id: it.p.id || null, code: it.p.code, nameAr: it.p.nameAr, nameEn: it.p.nameEn,
+          price: it.p.price, qty: it.qty
+        };
+      });
+      BEITAK.placeOrder(items, { name: name, phone: phone, city: city, address: addr, notes: notes })
+        .then(function (order) {
+          cartSet([]);
+          DB.myOrders = null;
+          location.hash = '#/order/' + order.id;
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          var el = document.getElementById('ckErr');
+          if (el) { el.textContent = t('admSaveErr') + admErr(err); el.hidden = false; }
+        });
+    });
+  }
+
+  function initAccount() {
+    var form = document.getElementById('authForm');
+    if (!form) return;
+    var mode = 'in';
+    var tabs = document.getElementById('authTabs');
+    if (tabs) {
+      tabs.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-tab]') : null;
+        if (!b) return;
+        mode = b.getAttribute('data-tab');
+        tabs.querySelectorAll('.tab').forEach(function (t2) { t2.classList.toggle('is-on', t2 === b); });
+        document.getElementById('a-name-wrap').hidden = mode !== 'up';
+        document.getElementById('a-phone-wrap').hidden = mode !== 'up';
+        document.getElementById('auSubmit').textContent = mode === 'up' ? t('accountSignup') : t('accountLogin');
+        document.getElementById('au-pass').setAttribute('autocomplete', mode === 'up' ? 'new-password' : 'current-password');
+      });
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = document.getElementById('au-email').value.trim();
+      var pass = document.getElementById('au-pass').value;
+      var name = (document.getElementById('au-name').value || '').trim();
+      var phone = (document.getElementById('au-phone').value || '').trim();
+      var msg = document.getElementById('auMsg');
+      var okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+      var okPass = pass.length >= 6;
+      var okName = mode !== 'up' || name.length >= 2;
+      document.getElementById('a-email').classList.toggle('has-err', !okEmail);
+      document.getElementById('a-pass').classList.toggle('has-err', !okPass);
+      if (!okEmail || !okPass || !okName) return;
+      var btn = document.getElementById('auSubmit');
+      btn.disabled = true;
+      var go = function () {
+        refreshMe();
+        var next = form.getAttribute('data-next');
+        if (next === 'checkout') location.hash = '#/checkout';
+      };
+      var done = function () {
+        btn.disabled = false;
+        if (msg) msg.hidden = true;
+        go();
+      };
+      var fail = function (err) {
+        btn.disabled = false;
+        if (msg) { msg.textContent = t(mode === 'up' ? 'errSignup' : 'errLogin'); msg.hidden = false; }
+      };
+      if (mode === 'up') {
+        BEITAK.signUp(email, pass, name, phone).then(function (res) {
+          if (res && res.session) done();
+          else {
+            btn.disabled = false;
+            if (msg) { msg.textContent = t('signupCheckEmail'); msg.hidden = false; }
+          }
+        }).catch(fail);
+      } else {
+        BEITAK.signIn(email, pass).then(done).catch(fail);
+      }
+    });
+    var out = document.getElementById('accOut');
+    if (out) out.addEventListener('click', function () {
+      BEITAK.signOut().then(function () {
+        DB.me = null; DB.myOrders = null; render();
+      });
+    });
   }
 
   /* ---------------- الراوتر ---------------- */
@@ -1104,6 +1612,18 @@
       html = viewProduct(r.parts[1] || '');
       var pp = prod(r.parts[1]);
       if (pp) { title = pName(pp) + ' — ' + brand; hasBar = true; }
+    } else if (p0 === 'cart') {
+      html = viewCart();
+      title = t('cart') + ' — ' + brand;
+    } else if (p0 === 'checkout') {
+      html = viewCheckout();
+      title = t('checkoutTitle') + ' — ' + brand;
+    } else if (p0 === 'account') {
+      html = viewAccount(r.params);
+      title = t('accountTitle') + ' — ' + brand;
+    } else if (p0 === 'order') {
+      html = viewOrder(r.parts[1] || '');
+      title = t('orderTitle') + ' — ' + brand;
     } else if (p0 === 'quote') {
       html = viewQuote(r.params);
       title = t('quoteEyebrow') + ' — ' + brand;
@@ -1160,7 +1680,11 @@
     var form = document.getElementById('quoteForm');
     if (form) initQuote(form);
 
+    initCart();
+    initCheckout();
+    initAccount();
     initAdmin();
+    updateCartBadge();
   }
 
   function initQuote(form) {
@@ -1299,7 +1823,44 @@
   var qsLang = new URLSearchParams(location.search).get('lang');
   if (qsLang === 'en' || qsLang === 'ar') LANG = qsLang;
 
+  /* إضافة للسلة من أي مكان */
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-add-cart]') : null;
+    if (!b) return;
+    e.preventDefault();
+    cartAdd(b.getAttribute('data-add-cart'), 1);
+    var old = b.textContent;
+    b.textContent = t('added');
+    window.setTimeout(function () { b.textContent = old; }, 1600);
+  });
+
   setLang(LANG, false);
   buildChrome();
+  updateCartBadge();
   render();
+
+  /* لو Supabase متوصل: هات المعرض من قاعدة البيانات */
+  if (BEITAK.configured()) {
+    BEITAK.fetchCatalog().then(function (c) {
+      if (c.products && c.products.length) ITEMS = c.products;
+      if (c.categories && c.categories.length) CATS = c.categories;
+      DB.catalogTried = true;
+      buildChrome();
+      render();
+    }).catch(function (e) {
+      DB.catalogTried = true;
+      DB.err.catalog = dbErrText(e);
+      render();
+    });
+    refreshMe();
+    var sb = BEITAK.client();
+    if (sb && sb.auth && sb.auth.onAuthStateChange) {
+      sb.auth.onAuthStateChange(function (evt, session) {
+        if (!session && DB.me) {
+          DB.me = null; DB.myOrders = null; DB.adminProducts = null; DB.adminOrders = null;
+          render();
+        }
+      });
+    }
+  }
 })();
