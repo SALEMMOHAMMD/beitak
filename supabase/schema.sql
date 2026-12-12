@@ -455,3 +455,52 @@ grant select, insert, update, delete on public.orders to authenticated;
 grant select, insert, update, delete on public.order_items to authenticated;
 
 grant usage, select on all sequences in schema public to anon, authenticated;
+-- ==================================================================
+--   دعوة الموردين
+--   المالك بيسجل إيميل صاحب المحل هنا، وأول ما الحساب يتعمل بالإيميل
+--   ده البروفايل بياخد دور supplier تلقائيًا.
+-- ==================================================================
+create table if not exists public.supplier_invites (
+  email       text primary key,
+  full_name   text,
+  invited_by  uuid references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  accepted_at timestamptz
+);
+
+alter table public.supplier_invites enable row level security;
+
+drop policy if exists supplier_invites_owner on public.supplier_invites;
+create policy supplier_invites_owner on public.supplier_invites
+  for all to authenticated
+  using (public.is_owner())
+  with check (public.is_owner());
+
+grant select, insert, update, delete on public.supplier_invites to authenticated;
+
+create or replace function public.apply_supplier_invite()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (select 1 from public.supplier_invites i where lower(i.email) = lower(new.email)) then
+    new.role := 'supplier';
+    update public.supplier_invites
+       set accepted_at = coalesce(accepted_at, now())
+     where lower(email) = lower(new.email);
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_supplier_invite on public.profiles;
+create trigger profiles_supplier_invite
+  before insert on public.profiles
+  for each row execute function public.apply_supplier_invite();
+
+-- تأكيد سريع
+select
+  (select count(*) from information_schema.tables where table_schema='public' and table_name='supplier_invites') as invites_table,
+  (select count(*) from pg_policies where schemaname='public' and tablename='supplier_invites') as invites_policies,
+  (select count(*) from pg_trigger where tgname='profiles_supplier_invite') as invite_trigger;

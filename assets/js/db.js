@@ -1,28 +1,64 @@
 /* ==================================================================
    بيتك — طبقة البيانات (Supabase)
-   كل التعامل مع قاعدة البيانات بيمر من هنا، والباقي من الموقع
-   بيتعامل مع مصفوفة منتجات عادية.
+   كل التعامل مع قاعدة البيانات بيمر من هنا.
+
+   السرعة: القراءة بس (المعرض) بتتم بـ fetch عادي من غير مكتبة Supabase،
+   عشان مكتبة supabase.js (٢٢٠ كيلو) متتحمّلش غير لما حد يسجل دخول
+   أو يفتح لوحة التحكم. باقي الموقع بيفتح من غيرها.
 ================================================================== */
 window.BEITAK = (function () {
   'use strict';
 
   var cfg = window.BEITAK_CONFIG || {};
   var PLACEHOLDER = /PASTE-|YOUR-/i;
+  var LIB_SRC = 'assets/vendor/supabase.js';
   var _client = null;
+  var _lib = null;
 
   function configured() {
     return !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) &&
       !PLACEHOLDER.test(cfg.SUPABASE_URL) &&
-      !PLACEHOLDER.test(cfg.SUPABASE_ANON_KEY) &&
-      typeof window.supabase !== 'undefined';
+      !PLACEHOLDER.test(cfg.SUPABASE_ANON_KEY);
   }
 
-  function client() {
-    if (!configured()) return null;
-    if (!_client) {
-      _client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  function libReady() { return typeof window.supabase !== 'undefined'; }
+
+  /* تحميل مكتبة Supabase عند الحاجة بس */
+  function ensureClient() {
+    if (!configured()) return Promise.reject(new Error('not-configured'));
+    if (_client) return Promise.resolve(_client);
+    if (!_lib) {
+      _lib = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = LIB_SRC;
+        s.async = true;
+        s.onload = function () {
+          if (!libReady()) { rej(new Error('lib-missing')); return; }
+          _client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+          res(_client);
+        };
+        s.onerror = function () { rej(new Error('lib-failed')); };
+        document.head.appendChild(s);
+      });
     }
-    return _client;
+    return _lib;
+  }
+
+  function client() { return _client; }
+
+  /* قراءة عامة من الـ REST مباشرة، من غير المكتبة */
+  function rest(path) {
+    if (!configured()) return Promise.reject(new Error('not-configured'));
+    return fetch(cfg.SUPABASE_URL + '/rest/v1/' + path, {
+      headers: { apikey: cfg.SUPABASE_ANON_KEY, Accept: 'application/json' }
+    }).then(function (r) {
+      if (!r.ok) throw new Error('rest-' + r.status);
+      return r.json();
+    });
+  }
+
+  function withClient(fn) {
+    return ensureClient().then(fn);
   }
 
   function unwrap(res) {
@@ -72,94 +108,91 @@ window.BEITAK = (function () {
   }
 
   /* ---------------- المعرض ---------------- */
+  var PROD_SELECT = '*,categories(slug,name_ar,name_en,sub_ar,sub_en,image)';
+
   function fetchCatalog() {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
     return Promise.all([
-      sb.from('categories').select('*').order('sort', { ascending: true }),
-      sb.from('products').select('*, categories(slug,name_ar,name_en,sub_ar,sub_en,image)')
-        .eq('active', true).order('sort', { ascending: true }).order('created_at', { ascending: true })
+      rest('categories?select=*&order=sort.asc'),
+      rest('products?select=' + encodeURIComponent(PROD_SELECT) + '&active=eq.true&order=sort.asc,created_at.asc')
     ]).then(function (res) {
-      var cats = unwrap(res[0]) || [];
-      var prods = unwrap(res[1]) || [];
+      var cats = res[0] || [];
+      var prods = res[1] || [];
       return { categories: cats.map(mapCategory), products: prods.map(mapProduct) };
     });
   }
 
   /* ---------------- الحساب ---------------- */
   function signUp(email, password, fullName, phone) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.auth.signUp({
-      email: email,
-      password: password,
-      options: { data: { full_name: fullName || '', phone: phone || '' } }
-    }).then(function (res) {
-      if (res.error) throw res.error;
-      return res.data;
+    return withClient(function (sb) {
+      return sb.auth.signUp({
+        email: email,
+        password: password,
+        options: { data: { full_name: fullName || '', phone: phone || '' } }
+      }).then(function (res) {
+        if (res.error) throw res.error;
+        return res.data;
+      });
     });
   }
 
   function signIn(email, password) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.auth.signInWithPassword({ email: email, password: password }).then(function (res) {
-      if (res.error) throw res.error;
-      return res.data;
+    return withClient(function (sb) {
+      return sb.auth.signInWithPassword({ email: email, password: password }).then(function (res) {
+        if (res.error) throw res.error;
+        return res.data;
+      });
     });
   }
 
   function signOut() {
-    var sb = client();
-    if (!sb) return Promise.resolve();
-    return sb.auth.signOut();
+    if (!_client) return Promise.resolve();
+    return _client.auth.signOut();
   }
 
   function session() {
-    var sb = client();
-    if (!sb) return Promise.resolve(null);
-    return sb.auth.getSession().then(function (res) {
+    if (!_client) return Promise.resolve(null);
+    return _client.auth.getSession().then(function (res) {
       return res && res.data ? res.data.session : null;
     });
   }
 
   /* بيانات الحساب + الدور (role) */
   function profile() {
-    var sb = client();
-    if (!sb) return Promise.resolve(null);
-    return sb.auth.getSession().then(function (res) {
-      var s = res && res.data ? res.data.session : null;
-      if (!s || !s.user) return null;
-      return sb.from('profiles').select('id,full_name,phone,role').eq('id', s.user.id).maybeSingle()
-        .then(function (p) {
-          var row = p && p.data ? p.data : {};
-          return {
-            id: s.user.id,
-            email: s.user.email,
-            fullName: row.full_name || (s.user.user_metadata && s.user.user_metadata.full_name) || '',
-            phone: row.phone || (s.user.user_metadata && s.user.user_metadata.phone) || '',
-            role: row.role || 'customer'
-          };
-        });
+    return withClient(function (sb) {
+      return sb.auth.getSession().then(function (res) {
+        var s = res && res.data ? res.data.session : null;
+        if (!s || !s.user) return null;
+        return sb.from('profiles').select('id,full_name,phone,role').eq('id', s.user.id).maybeSingle()
+          .then(function (p) {
+            var row = p && p.data ? p.data : {};
+            return {
+              id: s.user.id,
+              email: s.user.email,
+              fullName: row.full_name || (s.user.user_metadata && s.user.user_metadata.full_name) || '',
+              phone: row.phone || (s.user.user_metadata && s.user.user_metadata.phone) || '',
+              role: row.role || 'customer'
+            };
+          });
+      });
     });
   }
 
   function isStaff(role) { return role === 'owner' || role === 'supplier'; }
 
-  /* ---------------- لوحة التحكم: المنتجات ---------------- */
+  /* ---------------- المنتجات (لوحة التحكم / المورد) ---------------- */
   function listProductsAdmin() {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('products').select('*, categories(slug,name_ar,name_en,sub_ar,sub_en,image)')
-      .order('sort', { ascending: true }).order('created_at', { ascending: true })
-      .then(function (res) { return (unwrap(res) || []).map(mapProduct); });
+    return withClient(function (sb) {
+      return sb.from('products').select(PROD_SELECT)
+        .order('sort', { ascending: true }).order('created_at', { ascending: true })
+        .then(function (res) { return (unwrap(res) || []).map(mapProduct); });
+    });
   }
 
   function listCategories() {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('categories').select('*').order('sort', { ascending: true })
-      .then(function (res) { return (unwrap(res) || []).map(mapCategory); });
+    return withClient(function (sb) {
+      return sb.from('categories').select('*').order('sort', { ascending: true })
+        .then(function (res) { return (unwrap(res) || []).map(mapCategory); });
+    });
   }
 
   function categoryIdBySlug(slug, cats) {
@@ -192,134 +225,180 @@ window.BEITAK = (function () {
   }
 
   function saveProduct(p, cats) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    var row = rowFromProduct(p, cats || []);
-    var q = p.id
-      ? sb.from('products').update(row).eq('id', p.id).select().single()
-      : sb.from('products').insert(row).select().single();
-    return q.then(function (res) { return mapProduct(unwrap(res)); });
+    return withClient(function (sb) {
+      var row = rowFromProduct(p, cats || []);
+      var q = p.id
+        ? sb.from('products').update(row).eq('id', p.id).select().single()
+        : sb.from('products').insert(row).select().single();
+      return q.then(function (res) { return mapProduct(unwrap(res)); });
+    });
   }
 
   function deleteProduct(id) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('products').delete().eq('id', id).then(function (res) {
-      if (res.error) throw res.error;
-      return true;
+    return withClient(function (sb) {
+      return sb.from('products').delete().eq('id', id).then(function (res) {
+        if (res.error) throw res.error;
+        return true;
+      });
     });
   }
 
   function setActive(id, active) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('products').update({ active: !!active }).eq('id', id).then(function (res) {
-      if (res.error) throw res.error;
-      return true;
+    return withClient(function (sb) {
+      return sb.from('products').update({ active: !!active }).eq('id', id).then(function (res) {
+        if (res.error) throw res.error;
+        return true;
+      });
     });
   }
 
   /* رفع صورة المنتج على Supabase Storage وإرجاع اللينك العام */
   function uploadImage(file, slugHint) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    var ext = (file.name || '').split('.').pop().toLowerCase();
-    if (!/^(png|jpe?g|webp|avif)$/.test(ext)) ext = 'jpg';
-    var base = String(slugHint || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'product';
-    var path = base + '-' + Date.now() + '.' + ext;
-    return sb.storage.from(cfg.bucket || 'product-images')
-      .upload(path, file, { cacheControl: '31536000', upsert: false, contentType: file.type })
-      .then(function (res) {
+    return withClient(function (sb) {
+      var ext = (file.name || '').split('.').pop().toLowerCase();
+      if (!/^(png|jpe?g|webp|avif)$/.test(ext)) ext = 'jpg';
+      var base = String(slugHint || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'product';
+      var path = base + '-' + Date.now() + '.' + ext;
+      return sb.storage.from(cfg.bucket || 'product-images')
+        .upload(path, file, { cacheControl: '31536000', upsert: false, contentType: file.type })
+        .then(function (res) {
+          if (res.error) throw res.error;
+          var pub = sb.storage.from(cfg.bucket || 'product-images').getPublicUrl(path);
+          return pub && pub.data ? pub.data.publicUrl : '';
+        });
+    });
+  }
+
+  /* ---------------- الموردين ---------------- */
+  /* المالك بيسجل إيميل المورد هنا، والترigger بيدي الحساب دور supplier أول ما يتعمل */
+  function inviteSupplier(email, fullName) {
+    return withClient(function (sb) {
+      return sb.from('supplier_invites')
+        .insert({ email: String(email).trim().toLowerCase(), full_name: fullName || null })
+        .select().single()
+        .then(function (res) { return unwrap(res); });
+    });
+  }
+
+  function listSupplierInvites() {
+    return withClient(function (sb) {
+      return sb.from('supplier_invites').select('*').order('created_at', { ascending: false })
+        .then(function (res) { return unwrap(res) || []; });
+    });
+  }
+
+  /* إيميل الدعوة: Supabase بيبعت لينك دخول، والمورد بعدها بيحط كلمة السر بتاعته */
+  function sendInviteEmail(email, redirectTo) {
+    return withClient(function (sb) {
+      return sb.auth.signInWithOtp({
+        email: String(email).trim().toLowerCase(),
+        options: { shouldCreateUser: true, emailRedirectTo: redirectTo || (location.origin + location.pathname) }
+      }).then(function (res) {
         if (res.error) throw res.error;
-        var pub = sb.storage.from(cfg.bucket || 'product-images').getPublicUrl(path);
-        return pub && pub.data ? pub.data.publicUrl : '';
+        return true;
       });
+    });
+  }
+
+  function setPassword(password) {
+    return withClient(function (sb) {
+      return sb.auth.updateUser({ password: password }).then(function (res) {
+        if (res.error) throw res.error;
+        return true;
+      });
+    });
   }
 
   /* ---------------- الطلبات ---------------- */
   function placeOrder(items, info) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    var subtotal = 0;
-    var rows = items.map(function (it) {
-      var line = (it.price == null ? 0 : Number(it.price)) * it.qty;
-      subtotal += line;
-      return {
-        product_id: it.id || null,
-        code: it.code || null,
-        name_ar: it.nameAr || '',
-        name_en: it.nameEn || '',
-        unit_price: it.price == null ? 0 : Number(it.price),
-        qty: it.qty
+    return withClient(function (sb) {
+      var subtotal = 0;
+      var rows = items.map(function (it) {
+        var line = (it.price == null ? 0 : Number(it.price)) * it.qty;
+        subtotal += line;
+        return {
+          product_id: it.id || null,
+          code: it.code || null,
+          name_ar: it.nameAr || '',
+          name_en: it.nameEn || '',
+          unit_price: it.price == null ? 0 : Number(it.price),
+          qty: it.qty
+        };
+      });
+      var shipping = Number(cfg.shippingFlat || 0);
+      var head = {
+        customer_name: info.name,
+        phone: info.phone,
+        governorate: info.city || null,
+        address: info.address || null,
+        notes: info.notes || null,
+        status: 'new',
+        subtotal: subtotal,
+        shipping: shipping,
+        total: subtotal + shipping
       };
-    });
-    var shipping = Number(cfg.shippingFlat || 0);
-    var head = {
-      customer_name: info.name,
-      phone: info.phone,
-      governorate: info.city || null,
-      address: info.address || null,
-      notes: info.notes || null,
-      status: 'new',
-      subtotal: subtotal,
-      shipping: shipping,
-      total: subtotal + shipping
-    };
-    return session().then(function (s) {
-      if (!s || !s.user) throw new Error('not-signed-in');
-      head.user_id = s.user.id;
-      return sb.from('orders').insert(head).select().single();
-    }).then(function (res) {
-      var order = unwrap(res);
-      var withOrder = rows.map(function (r) { r.order_id = order.id; return r; });
-      return sb.from('order_items').insert(withOrder).then(function (r2) {
-        if (r2.error) throw r2.error;
-        return order;
+      return sb.auth.getSession().then(function (res) {
+        var s = res && res.data ? res.data.session : null;
+        if (!s || !s.user) throw new Error('not-signed-in');
+        head.user_id = s.user.id;
+        return sb.from('orders').insert(head).select().single();
+      }).then(function (res) {
+        var order = unwrap(res);
+        var withOrder = rows.map(function (r) { r.order_id = order.id; return r; });
+        return sb.from('order_items').insert(withOrder).then(function (r2) {
+          if (r2.error) throw r2.error;
+          return order;
+        });
       });
     });
   }
 
   function listOrders() {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('orders').select('*, order_items(*)')
-      .order('created_at', { ascending: false }).limit(200)
-      .then(function (res) { return unwrap(res) || []; });
+    return withClient(function (sb) {
+      return sb.from('orders').select('*, order_items(*)')
+        .order('created_at', { ascending: false }).limit(200)
+        .then(function (res) { return unwrap(res) || []; });
+    });
   }
 
   function myOrders() {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('orders').select('*, order_items(*)')
-      .order('created_at', { ascending: false }).limit(50)
-      .then(function (res) { return unwrap(res) || []; });
+    return withClient(function (sb) {
+      return sb.from('orders').select('*, order_items(*)')
+        .order('created_at', { ascending: false }).limit(50)
+        .then(function (res) { return unwrap(res) || []; });
+    });
   }
 
   function getOrder(id) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle()
-      .then(function (res) { return unwrap(res); });
+    return withClient(function (sb) {
+      return sb.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle()
+        .then(function (res) { return unwrap(res); });
+    });
   }
 
   function setOrderStatus(id, status) {
-    var sb = client();
-    if (!sb) return Promise.reject(new Error('not-configured'));
-    return sb.from('orders').update({ status: status }).eq('id', id).then(function (res) {
-      if (res.error) throw res.error;
-      return true;
+    return withClient(function (sb) {
+      return sb.from('orders').update({ status: status }).eq('id', id).then(function (res) {
+        if (res.error) throw res.error;
+        return true;
+      });
     });
   }
 
   return {
     configured: configured,
+    libReady: libReady,
+    ensureClient: ensureClient,
     client: client,
+    rest: rest,
     fetchCatalog: fetchCatalog,
     signUp: signUp, signIn: signIn, signOut: signOut,
     session: session, profile: profile, isStaff: isStaff,
     listProductsAdmin: listProductsAdmin, listCategories: listCategories,
     saveProduct: saveProduct, deleteProduct: deleteProduct, setActive: setActive,
     uploadImage: uploadImage,
+    inviteSupplier: inviteSupplier, listSupplierInvites: listSupplierInvites,
+    sendInviteEmail: sendInviteEmail, setPassword: setPassword,
     placeOrder: placeOrder, listOrders: listOrders, myOrders: myOrders,
     getOrder: getOrder, setOrderStatus: setOrderStatus,
     config: cfg

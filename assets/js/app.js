@@ -89,6 +89,15 @@
   function imgAttr(file) {
     return esc(imgSrc(file));
   }
+
+  /* srcset: نسخة 400 و700 بكسل بدل ملف 900 — الموبايل بينزل اللي محتاجه بس */
+  function imgSet(file, sizes) {
+    var src = imgSrc(file);
+    var m = /^assets\/img\/([\w\-.%]+)\.webp$/i.exec(src);
+    if (!m) return '';
+    return ' srcset="' + esc('assets/img/w400/' + m[1] + '.webp 400w, assets/img/w700/' + m[1] + '.webp 700w') +
+      '" sizes="' + esc(sizes || '(max-width:520px) 45vw, 220px') + '"';
+  }
   function specsOf(p) { return (LANG === 'en' ? p.specsEn : p.specsAr) || p.specsAr || []; }
 
 
@@ -422,7 +431,7 @@
     var im = imgList(p);
     return '<a class="card" href="#/p/' + p.slug + '">' +
       '<div class="card-fig">' +
-        '<img src="' + imgAttr(im[0]) + '" alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" width="900" height="1125">' +
+        '<img src="' + imgAttr(im[0]) + '"' + imgSet(im[0]) + ' alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" decoding="async" width="400" height="500">' +
         (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') +
       '</div>' +
       '<div class="card-body">' +
@@ -447,7 +456,7 @@
 
     var catsHtml = CATS.map(function (c) {
       return '<a class="cat" href="#/c/' + c.slug + '">' +
-        '<img src="' + imgAttr(c.img) + '" alt="" loading="lazy" width="900" height="1125">' +
+        '<img src="' + imgAttr(c.img) + '"' + imgSet(c.img, '(max-width:520px) 92vw, 300px') + ' alt="" loading="lazy" decoding="async" width="400" height="500">' +
         '<span class="cat-body"><span class="cat-name">' + esc(pick(c.nameAr, c.nameEn)) + '</span>' +
         '<span class="cat-sub">' + esc(pick(c.subAr, c.subEn)) + '</span></span>' +
       '</a>';
@@ -468,7 +477,7 @@
         '</div>' +
       '</div>' +
       '<figure class="hero-fig">' +
-        '<img src="' + IMG + 'hero.webp" alt="' + esc(pick('سماعة دش مربعة جولد وسماعة يد سوداء على حيطة بلون البيج', 'Gold square shower set and a black hand shower on a beige wall')) + '" width="1200" height="900" fetchpriority="high">' +
+        '<img src="' + IMG + 'hero.webp" srcset="' + IMG + 'w400/hero.webp 400w, ' + IMG + 'w700/hero.webp 700w" sizes="(max-width:860px) 92vw, 460px" alt="' + esc(pick('سماعة دش مربعة جولد وسماعة يد سوداء على حيطة بلون البيج', 'Gold square shower set and a black hand shower on a beige wall')) + '" width="1200" height="900" fetchpriority="high">' +
         '<figcaption class="hero-badge"><b>' + t('heroBadge') + '</b></figcaption>' +
       '</figure>' +
     '</section>' +
@@ -559,7 +568,7 @@
 
     var thumbs = ims.length > 1 ? '<div class="gal-thumbs">' + ims.map(function (im, i) {
       return '<button class="gal-thumb' + (i === 0 ? ' is-on' : '') + '" data-img="' + imgAttr(im) + '" aria-label="' + esc(pName(p) + ' ' + (i + 1)) + '">' +
-        '<img src="' + imgAttr(im) + '" alt="" width="900" height="1125" loading="lazy"></button>';
+        '<img src="' + imgAttr(im) + '"' + imgSet(im, '60px') + ' alt="" width="400" height="500" loading="lazy" decoding="async"></button>';
     }).join('') + '</div>' : '';
 
     var specs = specsOf(p).map(function (s, i) {
@@ -585,7 +594,7 @@
         '<span>' + esc(pName(p)) + '</span></nav>' +
       '<div class="pdp">' +
         '<div class="pdp-media">' +
-          '<figure class="gal-main" id="galMain"><img src="' + imgAttr(ims[0]) + '" alt="' + esc(pick(p.altAr, p.altEn)) + '" width="900" height="1125">' +
+          '<figure class="gal-main" id="galMain"><img src="' + imgAttr(ims[0]) + '"' + imgSet(ims[0], '(max-width:520px) 92vw, 420px') + ' alt="' + esc(pick(p.altAr, p.altEn)) + '" width="700" height="875" fetchpriority="high">' +
           '<span class="chip">' + t('illustrative') + '</span></figure>' + thumbs +
         '</div>' +
         '<div class="pdp-info">' +
@@ -801,7 +810,28 @@
     admHiddenCol: ['مخفي', 'Hidden'],
     admImgUrl: ['لينك الصورة', 'Image URL'],
     admUploadHint: ['ارفع صورة (بتترفع على Supabase Storage) أو الصق لينك.', 'Upload a file (it goes to Supabase Storage) or paste a URL.'],
-    admPending: ['بيحمّل…', 'Loading…']
+    admPending: ['بيحمّل…', 'Loading…'],
+
+    admTabSuppliers: ['الموردين', 'Suppliers'],
+    supTitle: ['لوحة المورد', 'Supplier panel'],
+    supIntro: ['تقدر تضيف منتج أو تعدّل منتج موجود وترفع صوره. الطلبات والعملاء مش بتظهر هنا.', 'Add a product or edit an existing one and upload its photos. Orders and customers do not appear here.'],
+    supInviteH: ['ضيف مورد', 'Add a supplier'],
+    supInviteP: ['اكتب إيميل صاحب المحل واسمه، وهيوصله إيميل من الموقع يدخل بيه ويحط كلمة السر بتاعته.', 'Enter the shop owner email and name. They get an email from the site, sign in with it, and set their own password.'],
+    supInviteEmail: ['إيميل المورد', 'Supplier email'],
+    supInviteName: ['اسم المورد', 'Supplier name'],
+    supInviteBtn: ['ابعت الدعوة', 'Send the invite'],
+    supInviteSent: ['اتسجلت الدعوة وبعتنا الإيميل. لو مجاش، اتأكد من العنوان أو ابعته تاني.', 'Invite saved and the email is on its way. If it does not arrive, check the address or send it again.'],
+    supInviteFail: ['مش قادر أبعت الدعوة: ', 'Could not send the invite: '],
+    supInviteBad: ['اكتب إيميل مظبوط.', 'Enter a valid email.'],
+    supListH: ['الموردين المدعوين', 'Invited suppliers'],
+    supEmpty: ['مفيش موردين لسه.', 'No suppliers yet.'],
+    supAccepted: ['فعّل حسابه', 'Signed up'],
+    supWaiting: ['مستني يدخل', 'Waiting'],
+    supPassH: ['حط كلمة السر بتاعتك', 'Set your password'],
+    supPassP: ['لو دخلت بلينك الإيميل، حط كلمة سر هنا عشان تدخل بيها المرة الجاية.', 'If you signed in from the email link, set a password here so you can sign in next time.'],
+    supPassBtn: ['احفظ كلمة السر', 'Save password'],
+    supPassOk: ['اتحفظت. تقدر تدخل بيها من صفحة الحساب.', 'Saved. You can sign in with it from the account page.'],
+    supPassShort: ['كلمة السر لازم ٦ حروف على الأقل.', 'The password needs at least 6 characters.']
   };
   for (var _k in T2) if (T2.hasOwnProperty(_k)) T[_k] = T2[_k];
 
@@ -813,10 +843,13 @@
     me: null,
     meTried: false,
     myOrders: null,
+    invites: null,
     order: null,
     busy: {},
     failed: {},
-    err: {}
+    err: {},
+    libLoading: false,
+    libFailed: false
   };
 
   function dbErrText(e) {
@@ -1113,7 +1146,7 @@
   /* ==================================================================
      لوحة التحكم على Supabase — منتجات + طلبات
   ================================================================== */
-  var ADM = { tab: 'products', editId: null, saving: false, msg: '', err: '' };
+  var ADM = { tab: 'products', editId: null, saving: false, msg: '', err: '', passMsg: '', passErr: '' };
 
   function slugify(s) {
     return String(s || '').toLowerCase()
@@ -1302,20 +1335,31 @@
   }
 
   /* ---------------- اللوحة ---------------- */
-  function viewAdmin() {
+  function viewAdmin(mode) {
     if (!BEITAK.configured() || !DB.me || !BEITAK.isStaff(DB.me.role)) return viewAdmGate();
+    /* المورد بيشوف المنتجات بس: مفيش طلبات ولا عملاء ولا دعوات */
+    var isSupplier = mode === 'supplier' || DB.me.role === 'supplier';
+    if (isSupplier && ADM.tab !== 'products') ADM.tab = 'products';
     var tab = ADM.tab;
     var body;
-    if (tab === 'orders') {
+    if (tab === 'orders' && !isSupplier) {
       if (DB.adminOrders === null) need('adminOrders', function () { return BEITAK.listOrders(); });
       body = viewAdmOrders();
+    } else if (tab === 'suppliers' && !isSupplier) {
+      if (DB.invites === null) need('invites', function () { return BEITAK.listSupplierInvites(); });
+      body = viewAdmSuppliers();
     } else {
       if (DB.adminProducts === null) need('adminProducts', function () { return BEITAK.listProductsAdmin(); });
       body = (ADM.editId !== null ? viewAdmEditor() : '') + viewAdmProducts();
     }
+    var tabsHtml = '<button type="button" class="tab' + (tab === 'products' ? ' is-on' : '') + '" data-adm-tab="products">' + t('admTabProducts') + '</button>';
+    if (!isSupplier) {
+      tabsHtml += '<button type="button" class="tab' + (tab === 'orders' ? ' is-on' : '') + '" data-adm-tab="orders">' + t('admTabOrders') + '</button>' +
+        '<button type="button" class="tab' + (tab === 'suppliers' ? ' is-on' : '') + '" data-adm-tab="suppliers">' + t('admTabSuppliers') + '</button>';
+    }
     return '<div class="wrap adm" id="admRoot">' +
       '<div class="adm-top">' +
-        '<div><span class="eyebrow">' + t('admTitle') + '</span><h1>' + t('admTitle') + '</h1>' +
+        '<div><span class="eyebrow">' + t(isSupplier ? 'supTitle' : 'admTitle') + '</span><h1>' + t(isSupplier ? 'supTitle' : 'admTitle') + '</h1>' +
           '<p class="adm-count">' + esc(DB.me.email) + ' · ' + roleLabel(DB.me.role) + '</p></div>' +
         '<div class="adm-top-acts">' +
           '<button type="button" class="btn btn-ghost btn-sm" id="admLogout">' + t('admLogout') + '</button>' +
@@ -1325,16 +1369,59 @@
       (ADM.err ? '<p class="adm-status is-err">' + esc(ADM.err) + '</p>' : '') +
       (DB.err.catalog ? '<p class="adm-status is-err">' + t('admLoadErr') + esc(DB.err.catalog) + '</p>' : '') +
       (DB.err.adminProducts ? '<p class="adm-status is-err">' + t('admLoadErr') + esc(DB.err.adminProducts) + '</p>' : '') +
-      '<div class="tabs adm-tabs">' +
-        '<button type="button" class="tab' + (tab === 'products' ? ' is-on' : '') + '" data-adm-tab="products">' + t('admTabProducts') + '</button>' +
-        '<button type="button" class="tab' + (tab === 'orders' ? ' is-on' : '') + '" data-adm-tab="orders">' + t('admTabOrders') + '</button>' +
-      '</div>' +
+      (isSupplier ? '<p class="adm-count">' + t('supIntro') + '</p>' : '') +
+      (isSupplier ? viewSupPassword() : '') +
+      '<div class="tabs adm-tabs">' + tabsHtml + '</div>' +
       (tab === 'products'
         ? '<div class="adm-toolbar"><button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" id="admReload">' + t('admRefresh') + '</button></div>'
         : '') +
       body +
     '</div>';
+  }
+
+  /* بطاقة كلمة السر للمورد اللي دخل بلينك الإيميل */
+  function viewSupPassword() {
+    return '<form class="adm-card" id="supPassForm" autocomplete="off" style="margin:18px 0 0">' +
+      '<h2 class="adm-h2">' + t('supPassH') + '</h2>' +
+      '<p class="hint">' + t('supPassP') + '</p>' +
+      '<label class="field"><span>' + t('accountPass') + '</span>' +
+        '<input type="password" id="supPass1" autocomplete="new-password" minlength="6" required>' +
+        '<small>' + t('accountPassHint') + '</small></label>' +
+      '<p class="adm-status' + (ADM.passErr ? ' is-err' : '') + '" id="supPassMsg"' + (ADM.passMsg || ADM.passErr ? '' : ' hidden') + '>' +
+        esc(ADM.passErr || ADM.passMsg) + '</p>' +
+      '<button type="submit" class="btn btn-ink btn-sm">' + t('supPassBtn') + '</button>' +
+    '</form>';
+  }
+
+  /* تبويب الموردين للمالك: دعوة + قائمة */
+  function viewAdmSuppliers() {
+    var list = DB.invites || [];
+    var rows = list.map(function (v) {
+      return '<tr>' +
+        '<td data-label="' + t('supInviteEmail') + '"><span dir="ltr">' + esc(v.email) + '</span></td>' +
+        '<td data-label="' + t('supInviteName') + '">' + esc(v.full_name || '') + '</td>' +
+        '<td data-label="' + t('admDate') + '">' + fmtDate(v.created_at) + '</td>' +
+        '<td data-label="' + t('orderStatus') + '">' + (v.accepted_at
+          ? '<b class="ok">' + t('supAccepted') + '</b>'
+          : '<span class="hint">' + t('supWaiting') + '</span>') + '</td>' +
+      '</tr>';
+    }).join('');
+    return '<form class="adm-card" id="supInviteForm" autocomplete="off">' +
+        '<h2 class="adm-h2">' + t('supInviteH') + '</h2>' +
+        '<p class="hint">' + t('supInviteP') + '</p>' +
+        '<label class="field"><span>' + t('supInviteEmail') + '</span>' +
+          '<input type="email" id="supEmail" dir="ltr" required placeholder="name@example.com"></label>' +
+        '<label class="field"><span>' + t('supInviteName') + '</span>' +
+          '<input type="text" id="supName" placeholder="' + esc(t('supInviteName')) + '"></label>' +
+        '<button type="submit" class="btn btn-ink btn-sm" id="supInviteBtn">' + t('supInviteBtn') + '</button>' +
+      '</form>' +
+      '<h2 class="adm-h2" style="margin:26px 0 10px">' + t('supListH') + '</h2>' +
+      (list.length
+        ? '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+            '<th>' + t('supInviteEmail') + '</th><th>' + t('supInviteName') + '</th><th>' + t('admDate') + '</th><th>' + t('orderStatus') + '</th>' +
+          '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<p class="hint">' + t('supEmpty') + '</p>');
   }
 
   function readAdmForm(form) {
@@ -1392,6 +1479,45 @@
       return;
     }
     if (!root) return;
+
+    /* دعوة مورد جديد */
+    var invForm = document.getElementById('supInviteForm');
+    if (invForm) {
+      invForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = document.getElementById('supEmail').value.trim();
+        var name = document.getElementById('supName').value.trim();
+        var btn = document.getElementById('supInviteBtn');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { ADM.err = t('supInviteBad'); ADM.msg = ''; render(); return; }
+        if (btn) { btn.disabled = true; btn.textContent = t('admPending'); }
+        ADM.msg = ''; ADM.err = '';
+        BEITAK.inviteSupplier(email, name).then(function () {
+          return BEITAK.sendInviteEmail(email, location.origin + location.pathname + '?welcome=1');
+        }).then(function () {
+          ADM.msg = t('supInviteSent');
+          retry('invites', function () { return BEITAK.listSupplierInvites(); });
+        }).catch(function (e2) {
+          ADM.err = t('supInviteFail') + admErr(e2);
+          retry('invites', function () { return BEITAK.listSupplierInvites(); });
+        });
+      });
+    }
+
+    /* كلمة سر المورد */
+    var passForm = document.getElementById('supPassForm');
+    if (passForm) {
+      passForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var p1 = document.getElementById('supPass1').value;
+        if (!p1 || p1.length < 6) { ADM.passErr = t('supPassShort'); ADM.passMsg = ''; render(); return; }
+        ADM.passErr = ''; ADM.passMsg = '';
+        BEITAK.setPassword(p1).then(function () {
+          ADM.passMsg = t('supPassOk'); render();
+        }).catch(function (e2) {
+          ADM.passErr = admErr(e2); render();
+        });
+      });
+    }
 
     root.addEventListener('click', function (e) {
       var tabBtn = e.target.closest ? e.target.closest('[data-adm-tab]') : null;
@@ -1630,9 +1756,25 @@
 
   var lastKey = '';
 
+  /* الصفحات اللي محتاجة تسجيل دخول محتاجة مكتبة Supabase، بنحمّلها وقت الطلب */
+  var NEEDS_LIB = { account: 1, admin: 1, order: 1, checkout: 1, supplier: 1 };
+
   function render() {
     var r = parse();
     var p0 = r.parts[0] || '';
+
+    if (NEEDS_LIB[p0] && !BEITAK.libReady() && !DB.libFailed) {
+      if (!DB.libLoading) {
+        DB.libLoading = true;
+        BEITAK.ensureClient().catch(function () { DB.libFailed = true; }).then(function () {
+          DB.libLoading = false;
+          render();
+        });
+      }
+      app.innerHTML = '<div class="wrap" style="padding:80px 20px;text-align:center">' +
+        '<span class="eyebrow">' + t('admPending') + '</span></div>';
+      return;
+    }
     var brand = pick(STORE.nameAr, STORE.nameEn);
     var tag = pick(STORE.taglineAr, STORE.taglineEn);
     var html = '';
@@ -1671,6 +1813,10 @@
     } else if (p0 === 'admin') {
       html = viewAdmin();
       title = t('admTitle') + ' — ' + brand;
+      isAdmin = true;
+    } else if (p0 === 'supplier') {
+      html = viewAdmin('supplier');
+      title = t('supTitle') + ' — ' + brand;
       isAdmin = true;
     } else {
       html = view404();
@@ -1858,6 +2004,11 @@
     });
   }
 
+  /* المورد اللي جاي من لينك الدعوة بيتودّى على صفحته */
+  if (/[?&]welcome/.test(location.search) && location.hash.indexOf('supplier') < 0) {
+    location.hash = '#/supplier';
+  }
+
   var qsLang = new URLSearchParams(location.search).get('lang');
   if (qsLang === 'en' || qsLang === 'ar') LANG = qsLang;
 
@@ -1877,7 +2028,7 @@
   updateCartBadge();
   render();
 
-  /* لو Supabase متوصل: هات المعرض من قاعدة البيانات */
+  /* لو Supabase متوصل: هات المعرض من قاعدة البيانات (fetch مباشر، من غير المكتبة) */
   if (BEITAK.configured()) {
     BEITAK.fetchCatalog().then(function (c) {
       if (c.products && c.products.length) ITEMS = c.products;
@@ -1890,17 +2041,31 @@
       DB.err.catalog = dbErrText(e);
       render();
     });
-    refreshMe();
-    var sb = BEITAK.client();
-    if (sb && sb.auth && sb.auth.onAuthStateChange) {
-      sb.auth.onAuthStateChange(function (evt, session) {
-        if (evt === 'SIGNED_OUT') {
-          DB.me = null; DB.myOrders = null; DB.adminProducts = null; DB.adminOrders = null;
-          render();
-        } else if ((evt === 'SIGNED_IN' || evt === 'TOKEN_REFRESHED') && !DB.me) {
-          refreshMe();
+
+    /* مكتبة Supabase (٢٢٠ كيلو) مش بتتحمّل غير لو فيه جلسة محفوظة،
+       أو أول ما حد يدخل صفحة محتاجة تسجيل دخول. الزائر العادي مينزّلهاش. */
+    var hasSession = false;
+    try {
+      for (var _i = 0; _i < localStorage.length; _i++) {
+        var _k = localStorage.key(_i);
+        if (/^sb-.*-auth-token/.test(_k)) { hasSession = true; break; }
+      }
+    } catch (e) {}
+    var whenIdle = window.requestIdleCallback || function (f) { return window.setTimeout(f, 1800); };
+    if (hasSession) whenIdle(function () {
+      BEITAK.ensureClient().then(function (sb) {
+        refreshMe();
+        if (sb && sb.auth && sb.auth.onAuthStateChange) {
+          sb.auth.onAuthStateChange(function (evt) {
+            if (evt === 'SIGNED_OUT') {
+              DB.me = null; DB.myOrders = null; DB.adminProducts = null; DB.adminOrders = null;
+              render();
+            } else if ((evt === 'SIGNED_IN' || evt === 'TOKEN_REFRESHED') && !DB.me) {
+              refreshMe();
+            }
+          });
         }
-      });
-    }
+      }).catch(function () {});
+    });
   }
 })();

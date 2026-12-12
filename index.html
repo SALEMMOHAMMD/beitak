@@ -10,11 +10,10 @@
 <meta property="og:description" content="كل حاجة للدش، من مورد واحد. تأكيد على واتساب وتوصيل لكل المحافظات.">
 <meta property="og:image" content="assets/img/hero.webp">
 <link rel="preload" href="assets/fonts/IBMPlexSansArabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/Alexandria-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/css/style.css">
-<link rel="preload" as="image" href="assets/img/hero.webp">
+<link rel="preload" as="image" href="assets/img/w700/hero.webp" imagesrcset="assets/img/w400/hero.webp 400w, assets/img/w700/hero.webp 700w" imagesizes="(max-width:860px) 92vw, 460px">
 </head>
 <body>
 <a class="skip" href="#app" data-i18n="skip">تخطّى إلى المحتوى</a>
@@ -99,10 +98,10 @@
 </a>
 
 <noscript><div class="wrap" style="padding:40px 20px" data-i18n="noscript">الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.</div></noscript>
-<script src="assets/js/config.js"></script>
-<script src="assets/vendor/supabase.js"></script>
-<script src="assets/js/db.js"></script>
-<script src="assets/js/data.js"></script>
-<script src="assets/js/app.js"></script>
+<!-- مكتبة Supabase (٢٢٠ كيلو) مش هنا: db.js بيحمّلها وقت ما حد يحتاج تسجيل دخول -->
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/data.js" defer></script>
+<script src="assets/js/db.js" defer></script>
+<script src="assets/js/app.js" defer></script>
 </body>
 </html>
