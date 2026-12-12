@@ -915,6 +915,50 @@
     });
   }
 
+  /* كاش قصير لبيانات اللوحة: الرجوع للوحة في نفس الدقيقة بيرسم الصفوف فورًا */
+  var LS_ADM = 'beitak:adm:products:v1';
+  var ADM_TTL = 60000;
+  function admCacheWrite(rows) {
+    try { localStorage.setItem(LS_ADM, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {}
+  }
+  function admCacheRead() {
+    try {
+      var raw = localStorage.getItem(LS_ADM);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.t || Date.now() - o.t > ADM_TTL || !Array.isArray(o.rows) || !o.rows.length) return null;
+      return o.rows;
+    } catch (e) { return null; }
+  }
+  function hasSessionKey() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        if (/^sb-.*-auth-token/.test(localStorage.getItem(localStorage.key(i)))) return true;
+        if (/^sb-.*-auth-token/.test(localStorage.key(i))) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  /* هيكل اللوحة اللي بيرسم قبل ما المكتبة والبيانات توصل */
+  function admSkeletonHtml() {
+    var bars = '';
+    for (var i = 0; i < 5; i++) {
+      bars += '<div class="adm-skel-row"><span></span><span></span><span></span></div>';
+    }
+    return '<div class="wrap adm">' +
+      '<div class="adm-top"><div><span class="eyebrow">' + t('admTitle') + '</span>' +
+      '<h1>' + t('admTitle') + '</h1></div></div>' +
+      '<div class="tabs adm-tabs">' +
+        '<button type="button" class="tab is-on">' + t('admTabProducts') + '</button>' +
+        '<button type="button" class="tab">' + t('admTabOrders') + '</button>' +
+        '<button type="button" class="tab">' + t('admTabSuppliers') + '</button>' +
+      '</div>' +
+      '<div class="adm-table-wrap adm-skel">' + bars + '</div>' +
+    '</div>';
+  }
+  function bindAdmSkeleton() {}
+
   function dbErrText(e) {
     if (!e) return '';
     return e.message || e.error_description || e.details || String(e);
@@ -926,6 +970,7 @@
     DB.err[key] = '';
     Promise.resolve().then(fn).then(function (v) {
       DB[key] = v;
+      if (key === 'adminProducts') admCacheWrite(v);
     }).catch(function (e) {
       DB.err[key] = dbErrText(e);
       DB.failed[key] = true;
@@ -1370,25 +1415,36 @@
     var routeKey = r.parts.join('/') + (r.params.toString() ? '?' + r.params.toString() : '');
     var prevY = window.scrollY || window.pageYOffset || 0;
 
-    if (NEEDS_LIB[p0] && !BEITAK.libReady() && !DB.libFailed) {
-      if (!DB.libLoading) {
+    var isAdmRoute = (p0 === 'admin' || p0 === 'supplier');
+
+    /* لوحة التحكم: بنحمّل المكتبة وكود اللوحة بالتوازي، وبنرسم هيكل اللوحة
+       على طول بدل شاشة انتظار، عشان الصفحة تبان مستخدمة قبل ما الشبكة تخلص */
+    if (isAdmRoute) {
+      if (!BEITAK.libReady() && !DB.libFailed && !DB.libLoading) {
         DB.libLoading = true;
         BEITAK.ensureClient().catch(function () { DB.libFailed = true; }).then(function () {
           DB.libLoading = false;
           render();
         });
       }
-      app.innerHTML = '<div class="wrap" style="padding:80px 20px;text-align:center">' +
-        '<span class="eyebrow">' + t('admPending') + '</span></div>';
-      return;
-    }
-
-    /* كود لوحة التحكم في ملف منفصل، بيتحمّل أول ما حد يفتحها */
-    if ((p0 === 'admin' || p0 === 'supplier') && !adminMod() && !DB.adminFailed) {
-      if (!DB.adminLoading) {
+      if (!adminMod() && !DB.adminFailed && !DB.adminLoading) {
         DB.adminLoading = true;
-        loadScript('assets/js/app-admin.js?v=20261212c').catch(function () { DB.adminFailed = true; }).then(function () {
+        loadScript('assets/js/app-admin.js?v=20261212l').catch(function () { DB.adminFailed = true; }).then(function () {
           DB.adminLoading = false;
+          render();
+        });
+      }
+      if (!BEITAK.libReady() || !adminMod()) {
+        app.innerHTML = hasSessionKey() ? admSkeletonHtml()
+          : '<div class="wrap" style="padding:80px 20px;text-align:center"><span class="eyebrow">' + t('admPending') + '</span></div>';
+        bindAdmSkeleton();
+        return;
+      }
+    } else if (NEEDS_LIB[p0] && !BEITAK.libReady() && !DB.libFailed) {
+      if (!DB.libLoading) {
+        DB.libLoading = true;
+        BEITAK.ensureClient().catch(function () { DB.libFailed = true; }).then(function () {
+          DB.libLoading = false;
           render();
         });
       }
@@ -1431,6 +1487,16 @@
       html = viewShipping();
       title = t('navShipping') + ' — ' + brand;
     } else if (p0 === 'admin') {
+      /* لو فيه كاش من زيارة قريبة، بنرسم الصفوف على طول وبنحدّث في الخلفية */
+      if (DB.adminProducts === null) {
+        var cachedAdm = admCacheRead();
+        if (cachedAdm) {
+          DB.adminProducts = cachedAdm;
+          BEITAK.listProductsAdmin().then(function (rows) {
+            DB.adminProducts = rows; admCacheWrite(rows); render();
+          }).catch(function () {});
+        }
+      }
       html = viewAdmin();
       title = t('admTitle') + ' — ' + brand;
       isAdmin = true;

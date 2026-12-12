@@ -105,3 +105,11 @@ where id = (select id from auth.users where email = 'supplier@email.com');
 2. الرفع على GitHub Pages: محتاج تسجيل دخول GitHub، والريبو لازم يكون اسمه
    `beitak` و Public.
 3. بعد الرفع: جرّب الموقع نفسه على موبايل 360 و390 بكسل.
+
+4. **دخول لوحة التحكم (Salem)**: الإيميل `salemmohamed4567071@gmail.com` والباسورد
+   اللي اختاره بنفسه، محفوظ في الـ vault باسم "Beitak admin (Salem)".
+   الـ vault بيسمح بالملء على `salemmohammd.github.io` بس.
+   **لما `beitak.store` يشتغل:** لازم يتضاف الدومين ده لمواقع نفس الـ login
+   (allow-site)، وإلا أول ملء عليه هيسأل صلاح تأكيد.
+5. **GitHub Education**: الحساب مستني تفعيل إيميل الجامعة `Salem.24120346@muc.edu.eg`
+   قبل ما يسمح بتقديم طلب Student Pack.

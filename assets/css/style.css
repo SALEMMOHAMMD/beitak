@@ -680,3 +680,13 @@ body.is-admin .wa-float{display:none}
   .foot-brand{display:block}
   .foot-brand .brand-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 }
+
+/* ---------- admin: هيكل اللوحة قبل وصول البيانات ---------- */
+.adm-skel{padding:6px 0}
+.adm-skel-row{display:flex;gap:14px;padding:14px 14px;border-bottom:1px solid var(--line)}
+.adm-skel-row:last-child{border-bottom:0}
+.adm-skel-row span{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--bone-2) 0%,var(--line) 40%,var(--bone-2) 80%);background-size:200% 100%;animation:admSkel 1.2s ease-in-out infinite}
+.adm-skel-row span:nth-child(1){flex:0 0 34%}
+.adm-skel-row span:nth-child(2){flex:0 0 22%}
+.adm-skel-row span:nth-child(3){flex:1 1 auto}
+@keyframes admSkel{0%{background-position:120% 0}100%{background-position:-20% 0}}
