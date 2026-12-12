@@ -59,6 +59,10 @@
     return 'https://wa.me/' + STORE.whatsapp + '?text=' + encodeURIComponent(text);
   }
   function money(n) { return Number(n).toLocaleString('en-US'); }
+  /* لينك الطلب الكامل — الزائر يحتفظ به ويرجع للطلب من أي جهاز */
+  function orderUrl(id) {
+    return location.origin + location.pathname + '#/order/' + id;
+  }
   function num(n) {
     n = Number(n);
     return LANG === 'en' ? String(n) : String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
@@ -373,8 +377,15 @@
         'القسم: ' + catName(p.cat) +
         (p.code ? '\nالكود: ' + p.code : '');
     },
-    cardAsk: function (p) {
+    orderLink: function (o) {
       var name = LANG === 'en' ? STORE.nameEn : STORE.nameAr;
+      var link = orderUrl(o.id);
+      if (LANG === 'en') {
+        return 'Hello ' + name + ', order #' + (o.order_no || '') + ':\n' + link;
+      }
+      return 'مرحبًا ' + name + '، ده لينك طلبي رقم ' + (o.order_no || '') + ':\n' + link;
+    },
+    cardAsk: function (p) {      var name = LANG === 'en' ? STORE.nameEn : STORE.nameAr;
       if (LANG === 'en') {
         return 'Hello ' + name + ', I want to ask about this product from the site:\n' + pName(p) +
           (p.code ? '\nCode: ' + p.code : '');
@@ -801,6 +812,10 @@
     addToCart: ['ضيف للسلة', 'Add to cart'],
     added: ['اتضافت للسلة', 'Added to your cart'],
     cardWa: ['اسأل عن المنتج على واتساب', 'Ask about this product on WhatsApp'],
+    orderKeepP: ['احتفظ بالينك ده — بيفتح طلبك من أي موبايل أو جهاز', 'Keep this link. It opens your order on any phone or device.'],
+    orderCopy: ['انسخ الينك', 'Copy link'],
+    orderSendWa: ['ابعت الطلب على واتساب', 'Send the order on WhatsApp'],
+    orderCopied: ['اتنسخ', 'Copied'],
 
     checkoutTitle: ['بيانات الطلب', 'Order details'],
     checkoutSub: ['اكتب بياناتك وابعت الطلب — من غير حساب. بنأكد الطلب والسعر على رقمك قبل الشحن.', 'Fill in your details and send the order, no account needed. We confirm the order and price on your number before shipping.'],
@@ -1240,8 +1255,7 @@
   }
 
   /* ---------------- صفحة طلب ---------------- */
-  function viewOrder(id) {
-    if (!BEITAK.configured()) {
+  function viewOrder(id) {    if (!BEITAK.configured()) {
       return '<div class="wrap"><div class="empty"><h1>' + t('notConfiguredT') + '</h1><p>' + t('notConfiguredP') + '</p></div></div>';
     }
     var o = DB.order;
@@ -1278,6 +1292,14 @@
           (guest
             ? '<a class="btn btn-ghost" href="#/c/all">' + t('cartContinue') + '</a>'
             : '<a class="btn btn-ghost" href="#/account">' + t('orderBack') + '</a>') +
+        '</div>' +
+        '<div class="order-keep">' +
+          '<p>' + t('orderKeepP') + '</p>' +
+          '<div class="keep-row">' +
+            '<input id="ordLink" dir="ltr" readonly value="' + esc(orderUrl(o.id)) + '" aria-label="' + esc(t('orderKeepP')) + '">' +
+            '<button type="button" class="btn btn-ink btn-sm" id="ordCopy" data-copy-order="' + esc(orderUrl(o.id)) + '">' + t('orderCopy') + '</button>' +
+          '</div>' +
+          '<a class="btn btn-wa btn-block keep-wa" href="' + waLink(MSG.orderLink(o)) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderSendWa') + '</a>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1756,6 +1778,31 @@
       b.classList.remove('is-added');
       b.removeAttribute('data-busy');
     }, 1600);
+  });
+
+  /* نسخ لينك الطلب */
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-copy-order]') : null;
+    if (!b) return;
+    e.preventDefault();
+    var url = b.getAttribute('data-copy-order');
+    var field = document.getElementById('ordLink');
+    /* الطريقة القديمة بتشتغل على أي متصفح، والجديدة بتحاول كمان في الخلفية */
+    if (field) {
+      field.removeAttribute('readonly');
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); } catch (err) {}
+      field.setAttribute('readonly', 'readonly');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { navigator.clipboard.writeText(url); } catch (err) {}
+    }
+    var old = b.textContent;
+    b.textContent = t('orderCopied');
+    b.classList.add('is-added');
+    window.setTimeout(function () { b.textContent = old; b.classList.remove('is-added'); }, 1600);
   });
 
   setLang(LANG, false);
