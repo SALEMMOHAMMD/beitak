@@ -1179,6 +1179,76 @@
     el.hidden = !n;
   }
 
+  /* ---------------- السلة المنسدلة ---------------- */
+  var cdEl = null, cdBody = null, cdTotal = null, cdOpen = false;
+
+  function cdInit() {
+    cdEl = document.getElementById('cartDrawer');
+    if (!cdEl) return false;
+    cdBody = document.getElementById('cdBody');
+    cdTotal = document.getElementById('cdTotal');
+    cdEl.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-cd-close]')) { cdClose(); return; }
+      var b = e.target.closest ? e.target.closest('[data-cd-inc],[data-cd-dec],[data-cd-del]') : null;
+      if (!b) return;
+      var slug = b.getAttribute('data-slug');
+      var row = null;
+      cartGet().forEach(function (x) { if (x.slug === slug) row = x; });
+      var q = row ? (row.qty || 1) : 1;
+      if (b.hasAttribute('data-cd-inc')) cartQty(slug, q + 1);
+      else if (b.hasAttribute('data-cd-dec')) { if (q <= 1) cartDrop(slug); else cartQty(slug, q - 1); }
+      else cartDrop(slug);
+      cdPaint();
+    });
+    return true;
+  }
+
+  function cdPaint() {
+    if (!cdBody) return;
+    var lines = cartLines();
+    if (!lines.length) {
+      cdBody.innerHTML = '<p class="cd-empty">' + t('cartEmpty') + '</p>';
+    } else {
+      cdBody.innerHTML = lines.map(function (it) {
+        var p = it.p;
+        return '<div class="cd-row">' +
+          '<a href="#/p/' + esc(p.slug) + '" data-cd-close><img src="' + imgSrc(imgList(p)[0]) + '" alt="" width="56" height="70" loading="lazy"></a>' +
+          '<div class="cd-main">' +
+            '<a class="cd-name" href="#/p/' + esc(p.slug) + '" data-cd-close>' + esc(pName(p)) + '</a>' +
+            '<span class="cd-meta">' + esc(catName(p.cat)) + (p.code ? ' · ' + esc(p.code) : '') + '</span>' +
+            '<div class="cd-qty">' +
+              '<button type="button" data-cd-dec data-slug="' + esc(p.slug) + '" aria-label="-">−</button>' +
+              '<span>' + num(it.qty) + '</span>' +
+              '<button type="button" data-cd-inc data-slug="' + esc(p.slug) + '" aria-label="+">+</button>' +
+            '</div>' +
+            '<button type="button" class="cd-del" data-cd-del data-slug="' + esc(p.slug) + '">' + t('cartRemove') + '</button>' +
+          '</div>' +
+          '<div class="cd-price">' + (p.price == null ? t('priceAsk') : money(p.price * it.qty) + ' ' + t('currency')) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+    if (cdTotal) cdTotal.textContent = money(cartSum()) + ' ' + t('currency');
+    var co = document.getElementById('cdCheckout');
+    if (co) co.hidden = !lines.length;
+  }
+
+  function cdOpenFn() {
+    if (!cdEl && !cdInit()) return;
+    cdPaint();
+    cdEl.hidden = false;
+    document.body.classList.add('is-locked');
+    window.requestAnimationFrame(function () { cdEl.classList.add('is-open'); });
+    cdOpen = true;
+  }
+
+  function cdClose() {
+    if (!cdEl) return;
+    cdEl.classList.remove('is-open');
+    document.body.classList.remove('is-locked');
+    cdOpen = false;
+    window.setTimeout(function () { if (!cdOpen) cdEl.hidden = true; }, 200);
+  }
+
   /* ---------------- صفحة السلة ---------------- */
   function viewCart() {
     var lines = cartLines();
@@ -1888,6 +1958,7 @@
     var p = prod(b.getAttribute('data-add-cart'));
     if (p && !inStock(p)) return;
     cartAdd(b.getAttribute('data-add-cart'), 1);
+    cdOpenFn();
     var old = b.innerHTML;
     b.classList.add('is-added');
     if (b.classList.contains('card-add')) b.innerHTML = ICO.check + '<span>' + t('added') + '</span>';
@@ -1923,6 +1994,33 @@
     b.classList.add('is-added');
     window.setTimeout(function () { b.textContent = old; b.classList.remove('is-added'); }, 1600);
   });
+
+  /* زرار السلة في الهيدر بيفتح الدرج بدل ما ينقل لصفحة السلة */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('.cart-btn') : null;
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    cdOpenFn();
+  });
+
+  /* بيتأكد إن النسخة اللي شغالة هي آخر نسخة منشورة، وبيعيد التحميل مرة واحدة لو لأ */
+  (function versionBeacon() {
+    if (location.search.indexOf('noreload') > -1) return;
+    try {
+      fetch('assets/version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.v || j.v === APP_VER) return;
+          if (sessionStorage.getItem('bk:reloaded') === j.v) return;
+          sessionStorage.setItem('bk:reloaded', j.v);
+          var u = new URL(location.href);
+          u.searchParams.set('noreload', '1');
+          location.replace(u.toString());
+        })
+        .catch(function () {});
+    } catch (e) {}
+  })();
 
   setLang(LANG, false);
   buildChrome();
