@@ -373,6 +373,15 @@
         'القسم: ' + catName(p.cat) +
         (p.code ? '\nالكود: ' + p.code : '');
     },
+    cardAsk: function (p) {
+      var name = LANG === 'en' ? STORE.nameEn : STORE.nameAr;
+      if (LANG === 'en') {
+        return 'Hello ' + name + ', I want to ask about this product from the site:\n' + pName(p) +
+          (p.code ? '\nCode: ' + p.code : '');
+      }
+      return 'مرحبًا ' + name + '، عايز أسأل عن المنتج ده من الموقع:\n' + pName(p) +
+        (p.code ? '\nالكود: ' + p.code : '');
+    },
     quote: function (f) {
       var name = LANG === 'en' ? STORE.nameEn : STORE.nameAr;
       if (LANG === 'en') {
@@ -469,20 +478,26 @@
 
   function card(p) {
     var im = imgList(p);
-    return '<a class="card" href="#/p/' + p.slug + '">' +
-      '<div class="card-fig">' +
-        '<img src="' + imgAttr(im[0]) + '"' + imgSet(im[0]) + ' alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" decoding="async" width="400" height="500">' +
-        (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') +
+    return '<div class="card">' +
+      '<a class="card-link" href="#/p/' + p.slug + '">' +
+        '<div class="card-fig">' +
+          '<img src="' + imgAttr(im[0]) + '"' + imgSet(im[0]) + ' alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" decoding="async" width="400" height="500">' +
+          (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') +
+        '</div>' +
+        '<div class="card-body">' +
+          '<div class="card-cat">' + esc(catName(p.cat)) + '</div>' +
+          '<div class="card-name">' + esc(pName(p)) + '</div>' +
+          swatches(p) +
+          (p.price
+            ? '<div class="card-price"><b>' + money(p.price) + '</b><span>' + t('currency') + '</span></div>'
+            : '<div class="card-price"><b class="ask">' + t('priceAsk') + '</b></div>') +
+        '</div>' +
+      '</a>' +
+      '<div class="card-acts">' +
+        '<button type="button" class="card-add" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>' +
+        '<a class="card-wa" href="' + esc(waLink(MSG.cardAsk(p))) + '" target="_blank" rel="noopener" aria-label="' + esc(t('cardWa')) + '" title="' + esc(t('cardWa')) + '">' + ICO.wa + '</a>' +
       '</div>' +
-      '<div class="card-body">' +
-        '<div class="card-cat">' + esc(catName(p.cat)) + '</div>' +
-        '<div class="card-name">' + esc(pName(p)) + '</div>' +
-        swatches(p) +
-        (p.price
-          ? '<div class="card-price"><b>' + money(p.price) + '</b><span>' + t('currency') + '</span></div>'
-          : '<div class="card-price"><b class="ask">' + t('priceAsk') + '</b></div>') +
-      '</div>' +
-    '</a>';
+    '</div>';
   }
 
   /* هيكل مؤقت للكروت: الشبكة مش بتفضل فاضية والزائر شايف إن فيه حاجة جاية */
@@ -493,7 +508,8 @@
         '<div class="card-fig"></div>' +
         '<div class="card-body"><span class="skel-line" style="width:40%"></span>' +
         '<span class="skel-line" style="width:80%"></span>' +
-        '<span class="skel-line" style="width:55%"></span></div></div>';
+        '<span class="skel-line" style="width:55%"></span></div>' +
+        '<div class="card-acts"><span class="skel-line" style="width:100%;height:44px;border-radius:10px"></span></div></div>';
     }
     return out;
   }
@@ -784,6 +800,7 @@
     cartContinue: ['كمل تسوق', 'Keep browsing'],
     addToCart: ['ضيف للسلة', 'Add to cart'],
     added: ['اتضافت للسلة', 'Added to your cart'],
+    cardWa: ['اسأل عن المنتج على واتساب', 'Ask about this product on WhatsApp'],
 
     checkoutTitle: ['بيانات الطلب', 'Order details'],
     checkoutSub: ['اكتب بياناتك وابعت الطلب — من غير حساب. بنأكد الطلب والسعر على رقمك قبل الشحن.', 'Fill in your details and send the order, no account needed. We confirm the order and price on your number before shipping.'],
@@ -1725,10 +1742,20 @@
     var b = e.target.closest ? e.target.closest('[data-add-cart]') : null;
     if (!b) return;
     e.preventDefault();
+    e.stopPropagation();
+    /* نفس اللمسة ما تضيفش مرتين (touch + click) */
+    if (b.getAttribute('data-busy') === '1') return;
+    b.setAttribute('data-busy', '1');
     cartAdd(b.getAttribute('data-add-cart'), 1);
-    var old = b.textContent;
-    b.textContent = t('added');
-    window.setTimeout(function () { b.textContent = old; }, 1600);
+    var old = b.innerHTML;
+    b.classList.add('is-added');
+    if (b.classList.contains('card-add')) b.innerHTML = ICO.check + '<span>' + t('added') + '</span>';
+    else b.textContent = t('added');
+    window.setTimeout(function () {
+      b.innerHTML = old;
+      b.classList.remove('is-added');
+      b.removeAttribute('data-busy');
+    }, 1600);
   });
 
   setLang(LANG, false);

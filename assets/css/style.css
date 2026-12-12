@@ -220,13 +220,34 @@ ul,ol{margin:0;padding:0;list-style:none}
 .card-fig img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
 .card:hover .card-fig img{transform:scale(1.02)}
 .card-fig .chip{position:absolute;top:8px;inset-inline-start:8px;font-size:9.5px;padding:2px 7px}
-.card-body{padding:11px 12px 13px;display:flex;flex-direction:column}
+.card-body{padding:10px 12px 6px;display:flex;flex-direction:column}
+.card-link{display:block;color:inherit;text-decoration:none}
 .card-cat{font-size:10.5px;letter-spacing:.1em;color:var(--slate-2);text-transform:uppercase}
 .card-name{font-size:14px;font-weight:600;margin-top:3px;line-height:1.45;min-height:2.9em}
-.card-price{display:flex;align-items:baseline;gap:4px;margin-top:auto;padding-top:7px}
+.card-price{display:flex;align-items:baseline;gap:4px;margin-top:auto;padding-top:5px}
 .card-price b{font-size:16.5px;font-weight:700;font-family:var(--ff-disp);letter-spacing:-.01em}
 .card-price b.ask{font-size:12.5px;font-weight:600;color:var(--slate);letter-spacing:0}
 .card-price span{font-size:11px;color:var(--slate)}
+.card-acts{display:flex;gap:6px;align-items:stretch;padding:0 12px 10px}
+.card-add{
+  flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+  border-radius:10px;font:inherit;font-size:12px;font-weight:600;letter-spacing:0;
+  line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.card-add:hover{background:#000;border-color:#000}
+.card-add.is-added{background:#1E7A4C;border-color:#1E7A4C;color:#fff}
+.card-add svg{width:14px;height:14px;flex:0 0 auto}
+.card-wa{
+  flex:0 0 44px;width:44px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--line-2);border-radius:10px;background:var(--paper);color:#0F7A5A;
+  transition:border-color .18s ease,background .18s ease;
+}
+.card-wa:hover{border-color:#0F7A5A;background:#F2F8F5}
+.card-wa svg{width:18px;height:18px}
 
 /* ---------- strip ---------- */
 .strip{background:var(--paper);border-block:1px solid var(--line)}
