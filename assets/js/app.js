@@ -1045,11 +1045,8 @@
         '<p>' + t('checkoutUnpricedP') + '</p>' +
         '<a class="btn btn-wa" href="' + waLink(MSG.generic()) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a></div></div>';
     }
-    if (!DB.me) {
-      return '<div class="wrap"><div class="empty"><h1>' + t('checkoutNeedLogin') + '</h1>' +
-        '<a class="btn btn-ink" href="#/account?next=checkout">' + t('checkoutLogin') + '</a></div></div>';
-    }
-    var me = DB.me;
+    /* الشراء مش محتاج حساب: الاسم والموبايل يكفوا */
+    var me = DB.me || { fullName: '', phone: '' };
     var lines = cartLines().map(function (it) {
       return '<li><span>' + esc(pName(it.p)) + ' × ' + num(it.qty) + '</span><b>' +
         (it.p.price == null ? t('priceAsk') : money(it.p.price * it.qty) + ' ' + t('currency')) + '</b></li>';
@@ -1208,8 +1205,11 @@
           price: it.p.price, qty: it.qty
         };
       });
-      BEITAK.placeOrder(items, { name: name, phone: phone, city: city, address: addr, notes: notes })
+      var info = { name: name, phone: phone, city: city, address: addr, notes: notes };
+      var send = DB.me ? BEITAK.placeOrder(items, info) : BEITAK.placeGuestOrder(items, info);
+      send
         .then(function (order) {
+          DB.order = order;
           cartSet([]);
           DB.myOrders = null;
           location.hash = '#/order/' + order.id;
@@ -1347,7 +1347,7 @@
     if ((p0 === 'admin' || p0 === 'supplier') && !adminMod() && !DB.adminFailed) {
       if (!DB.adminLoading) {
         DB.adminLoading = true;
-        loadScript('assets/js/app-admin.js?v=20261212b').catch(function () { DB.adminFailed = true; }).then(function () {
+        loadScript('assets/js/app-admin.js?v=20261212c').catch(function () { DB.adminFailed = true; }).then(function () {
           DB.adminLoading = false;
           render();
         });

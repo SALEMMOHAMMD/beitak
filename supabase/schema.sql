@@ -504,3 +504,57 @@ select
   (select count(*) from information_schema.tables where table_schema='public' and table_name='supplier_invites') as invites_table,
   (select count(*) from pg_policies where schemaname='public' and tablename='supplier_invites') as invites_policies,
   (select count(*) from pg_trigger where tgname='profiles_supplier_invite') as invite_trigger;
+-- ==================================================================
+--   طلب من غير حساب (زائر)
+--   العميل بيكمل من السلة على الشيك أوت ويكتب اسمه وموبايله وخلاص.
+--   الأسعار بتتحسب من الكتالوج نفسه، والشحن بيتحدد على واتساب.
+-- ==================================================================
+create or replace function public.place_guest_order(
+  p_name text, p_phone text, p_governorate text, p_address text, p_notes text, p_items jsonb
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.orders;
+  v_item jsonb;
+begin
+  if coalesce(trim(p_name), '') = '' or coalesce(trim(p_phone), '') = '' then
+    raise exception 'الاسم ورقم الموبايل مطلوبين';
+  end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'السلة فاضية';
+  end if;
+
+  insert into public.orders (user_id, customer_name, phone, governorate, address, notes, status, subtotal, shipping, total)
+  values (null, trim(p_name), trim(p_phone),
+          nullif(trim(p_governorate), ''), nullif(trim(p_address), ''), nullif(trim(p_notes), ''),
+          'new', 0, 0, 0)
+  returning * into v_order;
+
+  for v_item in select * from jsonb_array_elements(p_items) loop
+    insert into public.order_items (order_id, product_id, code, name_ar, name_en, unit_price, qty)
+    values (
+      v_order.id,
+      nullif(v_item->>'product_id', '')::uuid,
+      nullif(v_item->>'code', ''),
+      coalesce(v_item->>'name_ar', ''),
+      nullif(v_item->>'name_en', ''),
+      coalesce((v_item->>'unit_price')::numeric, 0),
+      greatest(1, least(99, coalesce((v_item->>'qty')::int, 1)))
+    );
+  end loop;
+
+  select * into v_order from public.orders where id = v_order.id;
+  return jsonb_build_object(
+    'id', v_order.id, 'order_no', v_order.order_no, 'status', v_order.status,
+    'subtotal', v_order.subtotal, 'shipping', v_order.shipping, 'total', v_order.total,
+    'created_at', v_order.created_at
+  );
+end $$;
+
+revoke all on function public.place_guest_order(text,text,text,text,text,jsonb) from public;
+grant execute on function public.place_guest_order(text,text,text,text,text,jsonb) to anon, authenticated;
+
+select proname, prosecdef from pg_proc where proname = 'place_guest_order';

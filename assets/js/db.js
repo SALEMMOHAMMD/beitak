@@ -11,7 +11,7 @@ window.BEITAK = (function () {
 
   var cfg = window.BEITAK_CONFIG || {};
   var PLACEHOLDER = /PASTE-|YOUR-/i;
-  var LIB_SRC = 'assets/vendor/supabase.js?v=20261212b';
+  var LIB_SRC = 'assets/vendor/supabase.js?v=20261212c';
   var _client = null;
   var _lib = null;
 
@@ -315,6 +315,48 @@ window.BEITAK = (function () {
   }
 
   /* ---------------- الطلبات ---------------- */
+  /* طلب من غير حساب: بينادي دالة على السيرفر بالـ anon key مباشرة،
+     من غير ما نحمّل مكتبة Supabase أصلاً */
+  function placeGuestOrder(items, info) {
+    if (!configured()) return Promise.reject(new Error('not-configured'));
+    var payload = {
+      p_name: info.name,
+      p_phone: info.phone,
+      p_governorate: info.city || null,
+      p_address: info.address || null,
+      p_notes: info.notes || null,
+      p_items: items.map(function (it) {
+        return {
+          product_id: it.id || null,
+          code: it.code || null,
+          name_ar: it.nameAr || '',
+          name_en: it.nameEn || '',
+          unit_price: it.price == null ? 0 : Number(it.price),
+          qty: it.qty
+        };
+      })
+    };
+    return fetch(cfg.SUPABASE_URL + '/rest/v1/rpc/place_guest_order', {
+      method: 'POST',
+      headers: {
+        apikey: cfg.SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var data = null;
+        try { data = JSON.parse(t); } catch (e) {}
+        if (!r.ok) {
+          var msg = (data && (data.message || data.hint || data.msg)) || ('rpc-' + r.status);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
   function placeOrder(items, info) {
     return withClient(function (sb) {
       var subtotal = 0;
@@ -404,7 +446,7 @@ window.BEITAK = (function () {
     uploadImage: uploadImage,
     inviteSupplier: inviteSupplier, listSupplierInvites: listSupplierInvites,
     sendInviteEmail: sendInviteEmail, setPassword: setPassword,
-    placeOrder: placeOrder, listOrders: listOrders, myOrders: myOrders,
+    placeOrder: placeOrder, placeGuestOrder: placeGuestOrder, listOrders: listOrders, myOrders: myOrders,
     getOrder: getOrder, setOrderStatus: setOrderStatus,
     config: cfg
   };
