@@ -1477,6 +1477,17 @@
       else if (e.target.closest('[data-del]')) { cartDrop(slug); render(); }
     });
   }
+  /* بعد ما الطلب يتكتب: بنجيب نسخته الكاملة من السيرفر (بالقطع والإجمالي) ونعيد الرسم.
+     كده صفحة التأكيد عمرها ما تورّي صفر قطع حتى لو رد الإدخال ناقص أو قديم. */
+  function confirmFromServer(order) {
+    if (!order || !order.id || !BEITAK.getOrder) return;
+    BEITAK.getOrder(order.id).then(function (full) {
+      if (!full || full.id !== order.id) return;
+      DB.order = full;
+      if (location.hash.indexOf(order.id) > -1) render();
+    }).catch(function () {});
+  }
+
   function initCheckout() {
     var form = document.getElementById('checkoutForm');
     if (!form) return;
@@ -1509,6 +1520,12 @@
           price: it.p.price, qty: it.qty
         };
       });
+      /* سلة فاضية = مفيش طلب: مرفوض هنا كمان مش على السيرفر بس */
+      if (!items.length) {
+        var eBox = document.getElementById('ckErr');
+        if (eBox) { eBox.textContent = t('checkoutEmpty'); eBox.hidden = false; }
+        return;
+      }
       var info = { name: name, phone: phone, city: city, address: addr, notes: notes };
       var send = DB.me ? BEITAK.placeOrder(items, info) : BEITAK.placeGuestOrder(items, info);
       send
@@ -1517,6 +1534,8 @@
           cartSet([]);
           DB.myOrders = null;
           location.hash = '#/order/' + order.id;
+          /* التأكيد بيتقرا من السيرفر، مش من رد الإدخال */
+          confirmFromServer(order);
         })
         .catch(function (err) {
           btn.disabled = false;
