@@ -751,3 +751,5 @@ body.is-admin .wa-float{display:none}
 }
 .stk-btn:hover{border-color:var(--ink)}
 .stk-btn:disabled{opacity:.45;cursor:progress}
+
+.hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

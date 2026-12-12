@@ -850,6 +850,7 @@
     phGovPick: ['اختار المحافظة', 'Choose your governorate'],
     errGov: ['اختار المحافظة عشان نحدد الشحن.', 'Choose your governorate so we can price shipping.'],
     shipLater: ['الشحن: يتحدد مع الطلب على رقمك.', 'Shipping: set with the order, by phone.'],
+    botBlock: ['مش عارفين نبعت الطلب ده. جرّب تاني بعد لحظة أو كلمنا على واتساب.', 'We could not send this order. Try again in a moment or message us on WhatsApp.'],
     outOfStockAsk: ['اسأل إمتى ترجع', 'Ask when it is back'],
     cartOutOfStock: ['فيه قطعة في السلة كميتها خلصت. شيلها أو كلمنا على واتساب ونقولك إمتى ترجع.', 'An item in your cart is out of stock. Remove it, or message us on WhatsApp and we will tell you when it is back.'],
     orderKeepP: ['احتفظ بالينك ده — بيفتح طلبك من أي موبايل أو جهاز', 'Keep this link. It opens your order on any phone or device.'],
@@ -1225,6 +1226,7 @@
       '<div class="page-head"><span class="eyebrow">' + t('cartCheckout') + '</span><h1>' + t('checkoutTitle') + '</h1><p>' + t('checkoutSub') + '</p></div>' +
       '<div class="checkout-wrap">' +
         '<form class="form-card" id="checkoutForm" novalidate>' +
+          '<div class="hp-field" aria-hidden="true"><label for="ck-hp">Website</label><input id="ck-hp" type="text" tabindex="-1" autocomplete="off"></div>' +
           '<div class="field" id="c-name"><label for="ck-name">' + t('checkoutName') + '</label>' +
             '<input id="ck-name" type="text" autocomplete="name" value="' + esc(me.fullName) + '"><span class="err">' + t('errName') + '</span></div>' +
           '<div class="field" id="c-phone"><label for="ck-phone">' + t('checkoutPhone') + '</label>' +
@@ -1376,6 +1378,8 @@
   function initCheckout() {
     var form = document.getElementById('checkoutForm');
     if (!form) return;
+    /* فحص بسيط للبوتات: حقل مخفي + مدة تعبئة قصيرة جدًا */
+    var formAt = Date.now();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var name = document.getElementById('ck-name').value.trim();
@@ -1383,6 +1387,13 @@
       var city = document.getElementById('ck-city').value.trim();
       var addr = document.getElementById('ck-addr').value.trim();
       var notes = document.getElementById('ck-notes').value.trim();
+      var hp = document.getElementById('ck-hp');
+      var tooFast = (Date.now() - formAt) < 1200;
+      if ((hp && hp.value.trim() !== '') || tooFast) {
+        var box = document.getElementById('ckErr');
+        if (box) { box.textContent = t('botBlock'); box.hidden = false; }
+        return;
+      }
       var okName = name.length >= 2;
       var okPhone = /^01[0125]\d{8}$/.test(phone.replace(/[\s\-()]/g, '').replace(/^\+?20/, '0'));
       document.getElementById('c-name').classList.toggle('has-err', !okName);
