@@ -851,6 +851,8 @@
     errGov: ['اختار المحافظة عشان نحدد الشحن.', 'Choose your governorate so we can price shipping.'],
     shipLater: ['الشحن: يتحدد مع الطلب على رقمك.', 'Shipping: set with the order, by phone.'],
     botBlock: ['مش عارفين نبعت الطلب ده. جرّب تاني بعد لحظة أو كلمنا على واتساب.', 'We could not send this order. Try again in a moment or message us on WhatsApp.'],
+    checkoutOffline: ['النت قطع قبل ما الطلب يوصل. بياناتك محفوظة — رجّع النت واضغط "ابعت الطلب" تاني، أو كلمنا على واتساب.', 'The connection dropped before the order reached us. Your details are saved: reconnect and press send again, or message us on WhatsApp.'],
+    checkoutFail: ['الطلب ما اتبعتش: ', 'The order was not sent: '],
     outOfStockAsk: ['اسأل إمتى ترجع', 'Ask when it is back'],
     cartOutOfStock: ['فيه قطعة في السلة كميتها خلصت. شيلها أو كلمنا على واتساب ونقولك إمتى ترجع.', 'An item in your cart is out of stock. Remove it, or message us on WhatsApp and we will tell you when it is back.'],
     orderKeepP: ['احتفظ بالينك ده — بيفتح طلبك من أي موبايل أو جهاز', 'Keep this link. It opens your order on any phone or device.'],
@@ -1419,7 +1421,13 @@
         .catch(function (err) {
           btn.disabled = false;
           var el = document.getElementById('ckErr');
-          if (el) { el.textContent = t('admSaveErr') + admErr(err); el.hidden = false; }
+          /* الانقطاع أو أي فشل: رسالة واضحة والبيانات بتفضل مكانها */
+          var offline = (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+            (err && /Failed to fetch|NetworkError|ERR_INTERNET|load failed/i.test(String(err.message || err)));
+          if (el) {
+            el.textContent = offline ? t('checkoutOffline') : (t('checkoutFail') + dbErrText(err));
+            el.hidden = false;
+          }
         });
     });
   }
