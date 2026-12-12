@@ -145,6 +145,9 @@
   /* ---------------- قائمة المنتجات ---------------- */
   function viewAdmProducts() {
     var list = DB.adminProducts;
+    if (list && DB.me && DB.me.role === 'supplier') {
+      list = list.filter(function (p) { return String(p.supplierId || '') === String(DB.me.id); });
+    }
     if (list === null) return DB.failed.adminProducts ? '' : '<p class="muted">' + t('admPending') + '</p>';
     if (!list.length) return '<p class="adm-empty">' + t('admEmpty') + '</p>';
     var rows = list.map(function (p) {
@@ -206,6 +209,199 @@
       '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
+  /* ---------------- استيراد ملف منتجات ---------------- */
+  var IMP_FIELDS = [
+    ['nameAr', 'الاسم بالعربي'],
+    ['nameEn', 'الاسم بالإنجليزي'],
+    ['sku', 'الكود / SKU'],
+    ['price', 'السعر'],
+    ['stock', 'الكمية'],
+    ['category', 'القسم'],
+    ['cost', 'التكلفة (اختياري)'],
+    ['image', 'رابط الصورة (اختياري)']
+  ];
+
+  function impState() {
+    if (!ADM.imp) ADM.imp = { on: false, step: 'idle', rows: null, headers: null, map: {}, plan: null, msg: '', err: '', done: null, busy: false };
+    return ADM.imp;
+  }
+
+  function viewImportPanel() {
+    var st = impState();
+    var head = '<div class="adm-card imp">' +
+      '<div class="imp-head"><h2 class="adm-h2">' + t('impTitle') + '</h2>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="impClose">' + t('impClose') + '</button></div>' +
+      '<p class="hint">' + t('impHint') + '</p>' +
+      '<input type="file" id="impFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
+      (st.err ? '<p class="adm-status is-err">' + esc(st.err) + '</p>' : '') +
+      (st.msg ? '<p class="adm-status">' + esc(st.msg) + '</p>' : '');
+
+    if (!st.rows) return head + '</div>';
+
+    var opts = function (sel) {
+      return '<option value="">' + t('impNone') + '</option>' + st.headers.map(function (h, i) {
+        return '<option value="' + i + '"' + (String(sel) === String(i) ? ' selected' : '') + '>' +
+          esc(String(h || ('#' + (i + 1))).slice(0, 28)) + '</option>';
+      }).join('');
+    };
+    var mapHtml = IMP_FIELDS.map(function (f) {
+      return '<label class="imp-map"><span>' + esc(f[1]) + '</span>' +
+        '<select data-imp-map="' + f[0] + '">' + opts(st.map[f[0]]) + '</select></label>';
+    }).join('');
+
+    var plan = st.plan || { create: [], update: [], reject: [], warnCat: [], total: 0 };
+    var counts = '<div class="imp-counts">' +
+      '<div class="imp-count is-new"><b>' + num(plan.create.length) + '</b><span>' + t('impNew') + '</span></div>' +
+      '<div class="imp-count is-upd"><b>' + num(plan.update.length) + '</b><span>' + t('impUpd') + '</span></div>' +
+      '<div class="imp-count is-bad"><b>' + num(plan.reject.length) + '</b><span>' + t('impBad') + '</span></div>' +
+      '</div>';
+
+    var rejRows = plan.reject.slice(0, 12).map(function (r) {
+      return '<tr><td dir="ltr">' + num(r.line) + '</td><td>' + esc(r.nameAr || r.nameEn || '—') + '</td><td>' + esc(r.reason) + '</td></tr>';
+    }).join('');
+
+    var sample = plan.create.concat(plan.update).slice(0, 6).map(function (r) {
+      return '<tr><td>' + esc((r.nameAr || r.nameEn || '').slice(0, 30)) + '</td><td dir="ltr">' + esc(r.code || '—') + '</td>' +
+        '<td dir="ltr">' + (r.price == null ? '—' : money(r.price)) + '</td><td dir="ltr">' + num(r.stock) + '</td>' +
+        '<td>' + esc(r.cat ? catName(r.cat) : (r.catRaw ? r.catRaw + ' !' : '—')) + '</td></tr>';
+    }).join('');
+
+    var canCommit = !st.busy && (plan.create.length + plan.update.length) > 0;
+    var body = '<div class="imp-maps">' + mapHtml + '</div>' + counts +
+      (plan.warnCat.length ? '<p class="adm-status is-err">' + t('impWarnCat') + ' ' + num(plan.warnCat.length) + '</p>' : '') +
+      (sample ? '<h3 class="imp-h3">' + t('impPreviewH') + '</h3><div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+        '<th>' + t('admProduct') + '</th><th>' + t('admCode') + '</th><th>' + t('admPrice') + '</th><th>' + t('admStock') + '</th><th>' + t('admCat') + '</th>' +
+        '</tr></thead><tbody>' + sample + '</tbody></table></div>' : '') +
+      (rejRows ? '<h3 class="imp-h3">' + t('impRejH') + '</h3><div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+        '<th>' + t('impLine') + '</th><th>' + t('admProduct') + '</th><th>' + t('impWhy') + '</th>' +
+        '</tr></thead><tbody>' + rejRows + '</tbody></table></div>' : '') +
+      (st.done ? '<p class="adm-status">' + t('impDone') + ' ' + num(st.done.created) + ' / ' + num(st.done.updated) + '</p>' : '') +
+      '<div class="imp-actions">' +
+        '<button type="button" class="btn btn-ink btn-sm" id="impCommit"' + (canCommit ? '' : ' disabled') + '>' +
+          (st.busy ? t('impWorking') : t('impCommit')) + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="impReset">' + t('impReset') + '</button>' +
+      '</div>';
+
+    return head + body + '</div>';
+  }
+
+  function impReplan() {
+    var st = impState();
+    if (!st.rows) return;
+    st.plan = BKImport.buildPlan(st.rows, st.map, DB.adminProducts || [], CATS,
+      { role: DB.me ? DB.me.role : 'owner', uid: DB.me ? DB.me.id : null });
+  }
+
+  function impSlug(r) {
+    var base = String(r.nameEn || r.nameAr || 'item').toLowerCase()
+      .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'item';
+    var code = String(r.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    var slug = code ? base + '-' + code : base;
+    var taken = {};
+    (DB.adminProducts || []).forEach(function (p) { taken[p.slug] = true; });
+    var out = slug, n = 2;
+    while (taken[out]) { out = slug + '-' + n; n++; }
+    return out;
+  }
+
+  function impCommit() {
+    var st = impState();
+    if (!st.plan || st.busy) return;
+    var jobs = st.plan.update.concat(st.plan.create);
+    if (!jobs.length) return;
+    st.busy = true; st.msg = ''; st.err = ''; st.done = null;
+    render();
+    var created = 0, updated = 0, failed = 0, i = 0;
+    function next() {
+      if (i >= jobs.length) {
+        st.busy = false;
+        st.done = { created: created, updated: updated, failed: failed };
+        DB.adminProducts = null;
+        retry('adminProducts', function () { return BEITAK.listProductsAdmin(); });
+        render();
+        return;
+      }
+      var r = jobs[i++];
+      var p = r.existing ? {
+        id: r.existing.id, slug: r.existing.slug,
+        cat: r.cat || r.existing.cat,
+        nameAr: r.nameAr || r.existing.nameAr,
+        nameEn: r.nameEn || r.existing.nameEn,
+        shortAr: r.existing.shortAr, shortEn: r.existing.shortEn,
+        descAr: r.existing.descAr, descEn: r.existing.descEn,
+        price: r.price, code: r.code || r.existing.code, stock: r.stock,
+        stockAr: r.existing.stockAr, stockEn: r.existing.stockEn,
+        img: r.img || r.existing.img,
+        specsAr: r.existing.specsAr, specsEn: r.existing.specsEn,
+        featured: r.existing.featured, sample: r.existing.sample,
+        active: r.existing.active !== false
+      } : {
+        slug: impSlug(r), cat: r.cat || '', nameAr: r.nameAr || r.nameEn, nameEn: r.nameEn || '',
+        price: r.price, code: r.code || '', stock: r.stock, img: r.img || '', active: true,
+        supplierId: (DB.me && DB.me.role === 'supplier') ? DB.me.id : null
+      };
+      BEITAK.saveProduct(p, CATS).then(function () {
+        if (r.existing) updated++; else created++;
+        st.msg = t('impWorking') + ' ' + num(i) + '/' + num(jobs.length);
+        render();
+        next();
+      }).catch(function (e2) {
+        failed++;
+        st.err = t('impRowFail') + ' ' + num(r.line) + ': ' + dbErrText(e2);
+        render();
+        next();
+      });
+    }
+    next();
+  }
+
+  function bindImport(root) {
+    if (!root || root.__imp) return;
+    root.__imp = true;
+    root.addEventListener('change', function (e) {
+      var f = e.target;
+      if (!f || f.id !== 'impFile') return;
+      if (!f.files || !f.files[0]) return;
+      var st = impState();
+      st.err = ''; st.msg = t('impReading'); st.rows = null; st.plan = null; st.done = null;
+      render();
+      BKImport.parseFile(f.files[0]).then(function (res) {
+        if (res.kind === 'pdf') { st.err = t('impPdf'); st.msg = ''; render(); return; }
+        var rows = res.rows || [];
+        if (!rows.length) { st.err = t('impEmpty'); st.msg = ''; render(); return; }
+        var hIdx = BKImport.headerRow(rows);
+        st.rows = rows;
+        st.headers = rows[hIdx];
+        st.map = BKImport.autoMap(st.headers);
+        st.kind = res.kind;
+        st.msg = t('impRows') + ' ' + num(rows.length - hIdx - 1);
+        impReplan();
+        render();
+      }).catch(function (err) {
+        st.err = t('impParseFail') + ' ' + String((err && err.message) || err);
+        st.msg = '';
+        render();
+      });
+    });
+    root.addEventListener('click', function (e) {
+      var el = e.target;
+      if (el.id === 'impClose') { ADM.imp = null; render(); }
+      if (el.id === 'impReset') { ADM.imp = { on: true, step: 'idle', rows: null, headers: null, map: {}, plan: null, msg: '', err: '', done: null, busy: false }; render(); }
+      if (el.id === 'impCommit') { impCommit(); }
+    });
+    root.addEventListener('change', function (e) {
+      var sel = e.target;
+      if (sel && sel.getAttribute && sel.getAttribute('data-imp-map')) {
+        var st = impState();
+        var k = sel.getAttribute('data-imp-map');
+        if (sel.value === '') delete st.map[k]; else st.map[k] = Number(sel.value);
+        st.done = null;
+        impReplan();
+        render();
+      }
+    });
+  }
+
   /* ---------------- اللوحة ---------------- */
   function viewAdmin(mode) {
     if (!BEITAK.configured()) return viewAdmGate();
@@ -225,7 +421,8 @@
       body = viewAdmSuppliers();
     } else {
       if (DB.adminProducts === null) need('adminProducts', function () { return BEITAK.listProductsAdmin(); });
-      body = (ADM.editId !== null ? viewAdmEditor() : '') + viewAdmProducts();
+      body = (ADM.editId !== null ? viewAdmEditor() : '') +
+        (ADM.imp && BEITAK.isStaff(DB.me.role) ? viewImportPanel() : '') + viewAdmProducts();
     }
     var tabsHtml = '<button type="button" class="tab' + (tab === 'products' ? ' is-on' : '') + '" data-adm-tab="products">' + t('admTabProducts') + '</button>';
     if (!isSupplier) {
@@ -249,6 +446,7 @@
       '<div class="tabs adm-tabs">' + tabsHtml + '</div>' +
       (tab === 'products'
         ? '<div class="adm-toolbar"><button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
+          (BEITAK.isStaff(DB.me.role) ? '<button type="button" class="btn btn-ghost btn-sm" id="admImport">' + t('impOpen') + '</button>' : '') +
           '<button type="button" class="btn btn-ghost btn-sm" id="admReload">' + t('admRefresh') + '</button></div>'
         : '') +
       body +
@@ -420,6 +618,7 @@
     if (!root) return;
     bindStock(root);
     bindInviteCopy(root);
+    bindImport(root);
 
     /* دعوة مورد جديد */
     var invForm = document.getElementById('supInviteForm');
@@ -495,6 +694,7 @@
       }
       var id = e.target.id;
       if (id === 'admAdd') { ADM.editId = ''; ADM.msg = ''; ADM.err = ''; render(); }
+      if (id === 'admImport') { ADM.imp = { on: true, step: 'idle', rows: null, headers: null, map: {}, plan: null, msg: '', err: '', done: null, busy: false }; ADM.editId = null; render(); }
       if (id === 'admCancel') { ADM.editId = null; render(); }
       if (id === 'admReload') { retry('adminProducts', function () { return BEITAK.listProductsAdmin(); }); ADM.editId = null; render(); }
       if (id === 'admLogout') {

@@ -335,6 +335,29 @@
     supCopy: ['انسخ اللينك', 'Copy link'],
     supLinkWa: ['لينك دخولك كمورد على بيتك:', 'Your Beitak supplier link:'],
     supLinkWaBtn: ['ابعت الدعوة على واتساب', 'Send the invite on WhatsApp'],
+    impOpen: ['استيراد ملف منتجات', 'Import a product file'],
+    impTitle: ['استيراد منتجات من ملف', 'Import products from a file'],
+    impHint: ['Excel (.xlsx) أو CSV. اختار الملف، راجع الأعمدة والمعاينة، وبعدين اضغط استيراد. مفيش حاجة بتتكتب قبل الضغط.', 'Excel (.xlsx) or CSV. Pick the file, check the columns and the preview, then press import. Nothing is written before that.'],
+    impClose: ['إغلاق', 'Close'],
+    impNone: ['— مش موجود —', '— not in the file —'],
+    impNew: ['منتج جديد', 'new'],
+    impUpd: ['تحديث موجود', 'updates'],
+    impBad: ['مرفوض', 'rejected'],
+    impWarnCat: ['صفوف قسمها مش موجود في الموقع، هتتضاف من غير قسم:', 'Rows with a category that does not exist yet (they will be imported without one):'],
+    impPreviewH: ['معاينة', 'Preview'],
+    impRejH: ['الصفوف المرفوضة', 'Rejected rows'],
+    impLine: ['صف', 'Row'],
+    impWhy: ['السبب', 'Reason'],
+    impCommit: ['استورد', 'Import'],
+    impWorking: ['بيكتب…', 'Saving…'],
+    impReset: ['ملف تاني', 'Another file'],
+    impDone: ['تم. جديد / تحديث:', 'Done. New / updated:'],
+    impPdf: ['الملف ده PDF. مش بقدر أقرا PDF كجدول — ابعتلي Excel أو CSV وأنا أدخّل كل المنتجات مرة واحدة.', 'That file is a PDF. I cannot read a PDF as a table: send Excel or CSV and I will load every product in one pass.'],
+    impEmpty: ['الملف فاضي أو مفيش فيه صفوف.', 'The file is empty or has no rows.'],
+    impReading: ['بيقرا الملف…', 'Reading the file…'],
+    impRows: ['صفوف في الملف:', 'Rows in the file:'],
+    impParseFail: ['مش قادر أقرا الملف:', 'Could not read the file:'],
+    impRowFail: ['صف فشل:', 'Row failed:'],
     supInviteDup: ['الإيميل ده متسجل بالفعل في قايمة الموردين. اللينك بتاعه في الجدول تحت.', 'That email is already on the supplier list. Its link is in the table below.'],
     admFeatured: ['مميز', 'Featured'],
     admEmpty: ['مفيش منتجات. ابدأ بإضافة منتج.', 'No products yet. Add one to start.'],
@@ -1571,10 +1594,13 @@
       }
       if (!adminMod() && !DB.adminFailed && !DB.adminLoading) {
         DB.adminLoading = true;
-        loadScript('assets/js/app-admin.js?v=' + APP_VER).catch(function () { DB.adminFailed = true; }).then(function () {
-          DB.adminLoading = false;
-          render();
-        });
+        var impP = window.BKImport ? Promise.resolve() : loadScript('assets/js/import.js?v=' + APP_VER);
+        impP.catch(function () { /* الاستيراد مالوش لازمة للوحة، بنكمل */ })
+          .then(function () { return loadScript('assets/js/app-admin.js?v=' + APP_VER); })
+          .catch(function () { DB.adminFailed = true; }).then(function () {
+            DB.adminLoading = false;
+            render();
+          });
       }
       if (!BEITAK.libReady() || !adminMod()) {
         app.innerHTML = hasSessionKey() ? admSkeletonHtml()
