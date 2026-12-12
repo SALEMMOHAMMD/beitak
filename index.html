@@ -14,8 +14,8 @@
 <link rel="preload" href="assets/fonts/Alexandria-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/IBMPlexSansArabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-<link rel="stylesheet" href="assets/fonts/fonts.css?v=20261213k">
-<link rel="stylesheet" href="assets/css/style.css?v=20261213k">
+<link rel="stylesheet" href="assets/fonts/fonts.css?v=20261213l">
+<link rel="stylesheet" href="assets/css/style.css?v=20261213l">
 <link rel="preload" as="image" href="assets/img/w700/hero.webp" imagesrcset="assets/img/w400/hero.webp 400w, assets/img/w700/hero.webp 700w" imagesizes="(max-width:860px) 92vw, 460px">
 </head>
 <body>
@@ -100,10 +100,10 @@
 
 <noscript><div class="wrap" style="padding:40px 20px" data-i18n="noscript">الموقع محتاج JavaScript. كلمنا على واتساب 01094725433.</div></noscript>
 <!-- مكتبة Supabase (٢٢٠ كيلو) مش هنا: db.js بيحمّلها وقت ما حد يحتاج تسجيل دخول -->
-<script src="assets/js/config.js?v=20261213k" defer></script>
-<script src="assets/js/data.js?v=20261213k" defer></script>
-<script src="assets/js/db.js?v=20261213k" defer></script>
-<script src="assets/js/app.js?v=20261213k" defer></script>
+<script src="assets/js/config.js?v=20261213l" defer></script>
+<script src="assets/js/data.js?v=20261213l" defer></script>
+<script src="assets/js/db.js?v=20261213l" defer></script>
+<script src="assets/js/app.js?v=20261213l" defer></script>
   <aside class="cart-drawer" id="cartDrawer" hidden aria-label="السلة" aria-modal="true" role="dialog">
     <div class="cd-backdrop" data-cd-close></div>
     <div class="cd-panel">
@@ -114,8 +114,8 @@
       <div class="cd-body" id="cdBody"></div>
       <div class="cd-foot">
         <div class="cd-total"><span>الإجمالي</span><b id="cdTotal">0</b></div>
-        <a class="btn btn-ink btn-block" href="#/checkout" id="cdCheckout">إتمام الطلب</a>
-        <a class="btn btn-ghost btn-block" href="#/cart" id="cdPage">عرض صفحة السلة</a>
+        <a class="btn btn-ink btn-block" href="#/checkout" id="cdCheckout" data-cd-close>إتمام الطلب</a>
+        <a class="btn btn-ghost btn-block" href="#/cart" id="cdPage" data-cd-close>عرض صفحة السلة</a>
       </div>
     </div>
   </aside>

@@ -1233,6 +1233,9 @@
     if (co) co.hidden = !lines.length;
   }
 
+  /* أي انتقال لصفحة تانية من جوه الدرج بيقفله، عشان ما يغطّيش الصفحة الجديدة */
+  window.addEventListener('hashchange', function () { if (cdOpen) cdClose(); });
+
   function cdOpenFn() {
     if (!cdEl && !cdInit()) return;
     cdPaint();
