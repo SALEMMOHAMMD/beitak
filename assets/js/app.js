@@ -435,6 +435,21 @@
     arrow: function () { return LANG === 'en' ? '→' : '←'; }
   };
 
+  /* محافظات مصر — الشحن بيتحدد بالمحافظة، فقايمة ثابتة أوضح من كتابة حرة */
+  var GOVS = [
+    ['القاهرة', 'Cairo'], ['الجيزة', 'Giza'], ['الإسكندرية', 'Alexandria'], ['القليوبية', 'Qalyubia'],
+    ['الشرقية', 'Sharqia'], ['الدقهلية', 'Dakahlia'], ['كفر الشيخ', 'Kafr El Sheikh'], ['الغربية', 'Gharbia'],
+    ['المنوفية', 'Monufia'], ['البحيرة', 'Beheira'], ['الإسماعيلية', 'Ismailia'], ['بورسعيد', 'Port Said'],
+    ['السويس', 'Suez'], ['شمال سيناء', 'North Sinai'], ['جنوب سيناء', 'South Sinai'], ['بني سويف', 'Beni Suef'],
+    ['الفيوم', 'Fayoum'], ['المنيا', 'Minya'], ['أسيوط', 'Asyut'], ['سوهاج', 'Sohag'],
+    ['قنا', 'Qena'], ['الأقصر', 'Luxor'], ['أسوان', 'Aswan'], ['البحر الأحمر', 'Red Sea'],
+    ['الوادي الجديد', 'New Valley'], ['مطروح', 'Matrouh'], ['دمياط', 'Damietta']
+  ];
+  function govName(ar) {
+    for (var i = 0; i < GOVS.length; i++) if (GOVS[i][0] === ar) return LANG === 'en' ? GOVS[i][1] : GOVS[i][0];
+    return ar || '';
+  }
+
   /* ---------------- اللغة ---------------- */
   function setLang(next, rerender) {
     LANG = next === 'en' ? 'en' : 'ar';
@@ -832,6 +847,9 @@
     added: ['اتضافت للسلة', 'Added to your cart'],
     cardWa: ['اسأل عن المنتج على واتساب', 'Ask about this product on WhatsApp'],
     outOfStock: ['نفذت الكمية', 'Sold out'],
+    phGovPick: ['اختار المحافظة', 'Choose your governorate'],
+    errGov: ['اختار المحافظة عشان نحدد الشحن.', 'Choose your governorate so we can price shipping.'],
+    shipLater: ['الشحن: يتحدد مع الطلب على رقمك.', 'Shipping: set with the order, by phone.'],
     outOfStockAsk: ['اسأل إمتى ترجع', 'Ask when it is back'],
     cartOutOfStock: ['فيه قطعة في السلة كميتها خلصت. شيلها أو كلمنا على واتساب ونقولك إمتى ترجع.', 'An item in your cart is out of stock. Remove it, or message us on WhatsApp and we will tell you when it is back.'],
     orderKeepP: ['احتفظ بالينك ده — بيفتح طلبك من أي موبايل أو جهاز', 'Keep this link. It opens your order on any phone or device.'],
@@ -1211,8 +1229,10 @@
             '<input id="ck-name" type="text" autocomplete="name" value="' + esc(me.fullName) + '"><span class="err">' + t('errName') + '</span></div>' +
           '<div class="field" id="c-phone"><label for="ck-phone">' + t('checkoutPhone') + '</label>' +
             '<input id="ck-phone" type="tel" dir="ltr" autocomplete="tel" value="' + esc(me.phone) + '" placeholder="01xxxxxxxxx"><span class="err">' + t('errPhone') + '</span></div>' +
-          '<div class="field"><label for="ck-city">' + t('checkoutCity') + '</label>' +
-            '<input id="ck-city" type="text" autocomplete="address-level1" placeholder="' + t('phCity') + '"></div>' +
+          '<div class="field" id="c-city"><label for="ck-city">' + t('checkoutCity') + '</label>' +
+            '<select id="ck-city" autocomplete="address-level1"><option value="">' + t('phGovPick') + '</option>' +
+              GOVS.map(function (g) { return '<option value="' + esc(g[0]) + '">' + esc(LANG === 'en' ? g[1] : g[0]) + '</option>'; }).join('') +
+            '</select><span class="err">' + t('errGov') + '</span></div>' +
           '<div class="field"><label for="ck-addr">' + t('checkoutAddress') + '</label>' +
             '<textarea id="ck-addr" rows="2" placeholder="' + t('phNotes') + '"></textarea></div>' +
           '<div class="field"><label for="ck-notes">' + t('checkoutNotes') + ' <small>' + t('optional') + '</small></label>' +
@@ -1315,9 +1335,12 @@
         '<div class="order-top"><span class="badge s-' + esc(o.status) + '">' + statusLabel(o.status) + '</span>' +
         '<span class="muted">' + fmtDate(o.created_at) + '</span></div>' +
         '<ul class="sum-list">' + items + '</ul>' +
-        '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(o.subtotal) + ' ' + t('currency') + '</b></div>' +
-        (Number(o.shipping) ? '<div class="sum-row"><span>' + t('secShipEyebrow') + '</span><b>' + money(o.shipping) + ' ' + t('currency') + '</b></div>' : '') +
+        (Number(o.shipping)
+          ? '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(o.subtotal) + ' ' + t('currency') + '</b></div>' +
+            '<div class="sum-row"><span>' + t('secShipEyebrow') + '</span><b>' + money(o.shipping) + ' ' + t('currency') + '</b></div>'
+          : '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(o.subtotal) + ' ' + t('currency') + '</b></div>') +
         '<div class="sum-row is-total"><span>' + t('orderTotal') + '</span><b>' + money(o.total) + ' ' + t('currency') + '</b></div>' +
+        (Number(o.shipping) ? '' : '<p class="sum-note">' + t('shipLater') + '</p>') +
         '<div class="order-acts">' +
           '<a class="btn btn-wa" href="' + waLink(waMsg) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a>' +
           (guest

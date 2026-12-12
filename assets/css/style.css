@@ -240,7 +240,12 @@ ul,ol{margin:0;padding:0;list-style:none}
 .card-add:hover{background:#000;border-color:#000}
 .card-add.is-added{background:#1E7A4C;border-color:#1E7A4C;color:#fff}
 .card-add.is-out{background:var(--bone-2);border-color:var(--line-2);color:var(--slate);cursor:not-allowed}
-.chip-out{background:rgba(255,253,250,.92);color:var(--slate);border:1px solid var(--line-2);top:auto;bottom:8px;letter-spacing:.02em}
+.chip-out{
+  position:absolute;top:8px;inset-inline-end:8px;inset-inline-start:auto;right:auto;
+  font-size:10px;line-height:1;padding:4px 7px;border-radius:999px;
+  background:rgba(255,253,250,.92);color:var(--slate);border:1px solid var(--line-2);
+  letter-spacing:.02em;font-weight:600;
+}
 .cart-oos{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;color:#9A3B2A}
 .cart-oos-msg{font-size:12px;line-height:1.7;color:#9A3B2A;margin:10px 0 10px}
 .card-add svg{width:14px;height:14px;flex:0 0 auto}
