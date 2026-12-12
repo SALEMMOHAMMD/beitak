@@ -241,7 +241,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 .card-add.is-added{background:#1E7A4C;border-color:#1E7A4C;color:#fff}
 .card-add.is-out{background:var(--bone-2);border-color:var(--line-2);color:var(--slate);cursor:not-allowed}
 .card-fig .chip-out{
-  position:absolute;top:8px;inset-inline-end:8px;inset-inline-start:auto;right:auto;left:auto;width:auto;
+  position:absolute;top:8px;inset-inline-end:8px;inset-inline-start:auto;width:auto;
   font-size:10px;line-height:1;padding:4px 7px;border-radius:999px;
   background:rgba(255,253,250,.92);color:var(--slate);border:1px solid var(--line-2);
   letter-spacing:.02em;font-weight:600;
