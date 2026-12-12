@@ -360,9 +360,40 @@ window.BEITAK = (function () {
           var msg = (data && (data.message || data.hint || data.msg)) || ('rpc-' + r.status);
           throw new Error(msg);
         }
+        /* الـ RPC بيرجع رأس الطلب بس، فبنحط القطع اللي بعتناها جوه الطلب
+           ونحفظه على الجهاز عشان صفحة التأكيد تشتغل بعد التحديث كمان */
+        if (data && data.id) {
+          data.order_items = items.map(function (it) {
+            var unit = it.price == null ? 0 : Number(it.price);
+            return {
+              name_ar: it.nameAr || '', name_en: it.nameEn || '', code: it.code || null,
+              unit_price: unit, qty: it.qty, line_total: unit * it.qty
+            };
+          });
+          guestOrderSave(data);
+        }
         return data;
       });
     });
+  }
+
+  /* آخر طلبات الزائر على المتصفح: مفتاحها id الطلب (UUID مش قابل للتخمين) */
+  var LS_GUEST = 'beitak:guestorders:v1';
+  function guestOrderSave(o) {
+    try {
+      var m = {};
+      try { m = JSON.parse(localStorage.getItem(LS_GUEST) || '{}') || {}; } catch (e) { m = {}; }
+      m[o.id] = { t: Date.now(), order: o };
+      var keys = Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; });
+      keys.slice(6).forEach(function (k) { delete m[k]; });
+      localStorage.setItem(LS_GUEST, JSON.stringify(m));
+    } catch (e) {}
+  }
+  function guestOrderGet(id) {
+    try {
+      var m = JSON.parse(localStorage.getItem(LS_GUEST) || '{}') || {};
+      return m[id] && m[id].order ? m[id].order : null;
+    } catch (e) { return null; }
   }
 
   function placeOrder(items, info) {
@@ -425,6 +456,8 @@ window.BEITAK = (function () {
   }
 
   function getOrder(id) {
+    var cached = guestOrderGet(id);
+    if (cached) return Promise.resolve(cached);
     return withClient(function (sb) {
       return sb.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle()
         .then(function (res) { return unwrap(res); });

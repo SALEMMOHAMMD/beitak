@@ -809,6 +809,8 @@
     orderTotal: ['الإجمالي', 'Total'],
     orderTalk: ['كلمنا على واتساب', 'Message us on WhatsApp'],
     orderBack: ['كل طلباتي', 'All my orders'],
+    orderGuestT: ['الطلب اتحفظ', 'Your order is saved'],
+    orderGuestP: ['تفاصيل الطلب بتتفتح على نفس المتصفح اللي طلبت منه. لو فتحت اللينك من جهاز تاني، ابعتلنا رقم الطلب على واتساب وهنأكده معاك.', 'Order details open in the browser you ordered from. If you opened this link on another device, message us the order number on WhatsApp and we will confirm it with you.'],
     statusNew: ['جديد', 'New'],
     statusConfirmed: ['متأكد', 'Confirmed'],
     statusShipped: ['اتشحن', 'Shipped'],
@@ -1228,8 +1230,13 @@
     var o = DB.order;
     if (!o || o.id !== id) {
       need('order', function () { return BEITAK.getOrder(id); });
-      return '<div class="wrap"><div class="empty"><p class="muted">' +
-        (DB.failed.order ? t('admLoadErr') + esc(DB.err.order || '') : t('admPending')) + '</p></div></div>';
+      if (DB.failed.order) {
+        /* الزائر مش مسموح له يقرا الطلب من جهاز تاني: بنقوله حاجة مفيدة بدل رسالة قاعدة البيانات */
+        return '<div class="wrap"><div class="empty"><h1>' + t('orderGuestT') + '</h1>' +
+          '<p>' + t('orderGuestP') + '</p>' +
+          '<p><a class="btn btn-wa" href="' + waLink(MSG.generic()) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a></p></div></div>';
+      }
+      return '<div class="wrap"><div class="empty"><p class="muted">' + t('admPending') + '</p></div></div>';
     }
     var items = (o.order_items || []).map(function (it) {
       return '<li><span>' + esc(pick(it.name_ar, it.name_en)) + ' × ' + num(it.qty) + '</span><b>' +
