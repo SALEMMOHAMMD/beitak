@@ -13,6 +13,12 @@
   var LS_ADMIN = 'beitak:admin:open';
 
   var app = document.getElementById('app');
+  var APP_VER = (function () {
+    var list = [].slice.call(document.scripts), el = null;
+    for (var i = 0; i < list.length; i++) { if (/assets\/js\/app\.js/.test(list[i].src)) el = list[i]; }
+    var m = el && el.src.match(/[?&]v=([^&]+)/);
+    return m ? m[1] : '1';
+  })();
   /* اللمسة نفسها لينك جوه كارت لينك: بنمسك الضغطة قبل ما الكارت يتنقل */
   app.addEventListener('click', function (e) {
     var sw = e.target && e.target.closest ? e.target.closest('.sw[data-slug]') : null;
@@ -1429,7 +1435,7 @@
       }
       if (!adminMod() && !DB.adminFailed && !DB.adminLoading) {
         DB.adminLoading = true;
-        loadScript('assets/js/app-admin.js?v=20261212l').catch(function () { DB.adminFailed = true; }).then(function () {
+        loadScript('assets/js/app-admin.js?v=' + APP_VER).catch(function () { DB.adminFailed = true; }).then(function () {
           DB.adminLoading = false;
           render();
         });
@@ -1800,5 +1806,5 @@
     });
 
   /* كل الدوال المشتركة اللي ملف لوحة التحكم بيستخدمها */
-  window.BK = { admin: null, CATS: CATS, DB: DB, ICO: ICO, IMG: IMG, ITEMS: ITEMS, LANG: LANG, LS_ADMIN: LS_ADMIN, LS_CART: LS_CART, LS_LANG: LS_LANG, LS_PROD: LS_PROD, MSG: MSG, T: T, T2: T2, app: app, applyStatic: applyStatic, card: card, cartAdd: cartAdd, cartCount: cartCount, cartDrop: cartDrop, cartGet: cartGet, cartLines: cartLines, cartQty: cartQty, cartSet: cartSet, cartSum: cartSum, cat: cat, catName: catName, dbErrText: dbErrText, dbLoad: dbLoad, esc: esc, fmtDate: fmtDate, head: head, imgAttr: imgAttr, imgList: imgList, imgSet: imgSet, imgSrc: imgSrc, inCat: inCat, loadProducts: loadProducts, money: money, need: need, num: num, pName: pName, pick: pick, pieces: pieces, prod: prod, refreshMe: refreshMe, retry: retry, roleLabel: roleLabel, safeUrl: safeUrl, setLang: setLang, sheet: sheet, shipRows: shipRows, specsOf: specsOf, statusLabel: statusLabel, t: t, updateCartBadge: updateCartBadge, view404: view404, viewAccount: viewAccount, viewCart: viewCart, viewCategory: viewCategory, viewCheckout: viewCheckout, viewHome: viewHome, viewOrder: viewOrder, viewProduct: viewProduct, viewQuote: viewQuote, viewShipping: viewShipping, waLink: waLink };
+  window.BK = { admin: null, render: render, APP_VER: APP_VER, CATS: CATS, DB: DB, ICO: ICO, IMG: IMG, ITEMS: ITEMS, LANG: LANG, LS_ADMIN: LS_ADMIN, LS_CART: LS_CART, LS_LANG: LS_LANG, LS_PROD: LS_PROD, MSG: MSG, T: T, T2: T2, app: app, applyStatic: applyStatic, card: card, cartAdd: cartAdd, cartCount: cartCount, cartDrop: cartDrop, cartGet: cartGet, cartLines: cartLines, cartQty: cartQty, cartSet: cartSet, cartSum: cartSum, cat: cat, catName: catName, dbErrText: dbErrText, dbLoad: dbLoad, esc: esc, fmtDate: fmtDate, head: head, imgAttr: imgAttr, imgList: imgList, imgSet: imgSet, imgSrc: imgSrc, inCat: inCat, loadProducts: loadProducts, money: money, need: need, num: num, pName: pName, pick: pick, pieces: pieces, prod: prod, refreshMe: refreshMe, retry: retry, roleLabel: roleLabel, safeUrl: safeUrl, setLang: setLang, sheet: sheet, shipRows: shipRows, specsOf: specsOf, statusLabel: statusLabel, t: t, updateCartBadge: updateCartBadge, view404: view404, viewAccount: viewAccount, viewCart: viewCart, viewCategory: viewCategory, viewCheckout: viewCheckout, viewHome: viewHome, viewOrder: viewOrder, viewProduct: viewProduct, viewQuote: viewQuote, viewShipping: viewShipping, waLink: waLink };
 })();

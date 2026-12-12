@@ -11,7 +11,15 @@ window.BEITAK = (function () {
 
   var cfg = window.BEITAK_CONFIG || {};
   var PLACEHOLDER = /PASTE-|YOUR-/i;
-  var LIB_SRC = 'assets/vendor/supabase.js?v=20261212c';
+  /* رقم إصدار الملفات بيتقري من رابط app.js نفسه، عشان المكتبة وكود اللوحة
+     ما يفضلوش محبوسين على نسخة قديمة في كاش المتصفح بعد أي تحديث */
+  var APP_VER = (function () {
+    var list = [].slice.call(document.scripts), el = null;
+    for (var i = 0; i < list.length; i++) { if (/assets\/js\/app\.js/.test(list[i].src)) el = list[i]; }
+    var m = el && el.src.match(/[?&]v=([^&]+)/);
+    return m ? m[1] : '1';
+  })();
+  var LIB_SRC = 'assets/vendor/supabase.js?v=' + APP_VER;
   var _client = null;
   var _lib = null;
 
