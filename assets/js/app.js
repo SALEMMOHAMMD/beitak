@@ -900,6 +900,7 @@
     checkoutSubmit: ['ابعت الطلب', 'Send the order'],
     checkoutNeedLogin: ['سجّل دخول الأول عشان نربط الطلب بحسابك وتقدر تتابعه.', 'Sign in first so the order is tied to your account and you can follow it.'],
     checkoutEmpty: ['السلة فاضية، ضيف قطعة الأول.', 'Your cart is empty. Add a piece first.'],
+    checkoutSending: ['بنأكد طلبك…', 'Placing your order…'],
     checkoutUnpricedT: ['القطع دي لسه من غير سعر', 'These pieces have no price yet'],
     checkoutUnpricedP: ['القطع دي سعرها بيتأكد من المورد، فمش بتتطلب من السلة. ابعتلنا على واتساب ونجيبلك السعر.', 'These pieces are priced by the supplier, so they cannot be ordered from the cart. Message us on WhatsApp and we will come back with the price.'],
 
@@ -1512,8 +1513,6 @@
       document.getElementById('c-name').classList.toggle('has-err', !okName);
       document.getElementById('c-phone').classList.toggle('has-err', !okPhone);
       if (!okName || !okPhone) return;
-      var btn = document.getElementById('ckSubmit');
-      btn.disabled = true;
       var items = cartLines().map(function (it) {
         return {
           id: it.p.id || null, code: it.p.code, nameAr: it.p.nameAr, nameEn: it.p.nameEn,
@@ -1526,6 +1525,11 @@
         if (eBox) { eBox.textContent = t('checkoutEmpty'); eBox.hidden = false; }
         return;
       }
+      /* من أول لمسة: الزرار مقفول ومكتوب عليه إن الشغل ماشي، مش شاشة ساكنة */
+      var btn = document.getElementById('ckSubmit');
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = t('checkoutSending');
       var info = { name: name, phone: phone, city: city, address: addr, notes: notes };
       var send = DB.me ? BEITAK.placeOrder(items, info) : BEITAK.placeGuestOrder(items, info);
       send
@@ -1534,11 +1538,14 @@
           cartSet([]);
           DB.myOrders = null;
           location.hash = '#/order/' + order.id;
-          /* التأكيد بيتقرا من السيرفر، مش من رد الإدخال */
-          confirmFromServer(order);
+          /* رد الإدخال لو جاي كامل (بالقطع والإجمالي) بنستخدمه على طول — رحلة واحدة للسيرفر.
+             ولو ناقص بس، وقتها بنقرا الطلب تاني عشان الصفحة ما تورّي صفر قطع. */
+          if (!order.order_items || !order.order_items.length || !Number(order.total)) confirmFromServer(order);
         })
         .catch(function (err) {
           btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btn.textContent = t('checkoutSubmit');
           var el = document.getElementById('ckErr');
           /* الانقطاع أو أي فشل: رسالة واضحة والبيانات بتفضل مكانها */
           var offline = (typeof navigator !== 'undefined' && navigator.onLine === false) ||
