@@ -10,8 +10,8 @@
    assets/js/data.js زي دلوقتي، وصفحة #/admin بتوريك خطوات التوصيل.
 =================================================================== */
 window.BEITAK_CONFIG = {
-  SUPABASE_URL: 'PASTE-SUPABASE-URL-HERE',
-  SUPABASE_ANON_KEY: 'PASTE-SUPABASE-ANON-KEY-HERE',
+  SUPABASE_URL: 'https://vidibhkyzxjamhhwhmpg.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZpZGliaGt5enhqYW1oaHdobXBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjgxNjAsImV4cCI6MjExMjYwNDE2MH0.gHXUCDe_tXqhGyLQ5bQUbelEedyRF6eRDu0RvJzhtXc',
 
   // اسم الـ bucket اللي صور المنتجات بتترفع فيه (بيتعمل في schema.sql)
   bucket: 'product-images',
