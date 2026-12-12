@@ -6,7 +6,7 @@
 (function (BK) {
   'use strict';
 
-  var normTxt = BK.normTxt, searchBlob = BK.searchBlob;
+  var normTxt = BK.normTxt, searchBlob = BK.searchBlob, numL = BK.numL;
   var CATS = BK.CATS, DB = BK.DB, ICO = BK.ICO, IMG = BK.IMG, ITEMS = BK.ITEMS, LANG = BK.LANG, LS_ADMIN = BK.LS_ADMIN, LS_CART = BK.LS_CART, LS_LANG = BK.LS_LANG, LS_PROD = BK.LS_PROD, MSG = BK.MSG, T = BK.T, T2 = BK.T2, app = BK.app, applyStatic = BK.applyStatic, card = BK.card, cartAdd = BK.cartAdd, cartCount = BK.cartCount, cartDrop = BK.cartDrop, cartGet = BK.cartGet, cartLines = BK.cartLines, cartQty = BK.cartQty, cartSet = BK.cartSet, cartSum = BK.cartSum, cat = BK.cat, catName = BK.catName, dbErrText = BK.dbErrText, dbLoad = BK.dbLoad, esc = BK.esc, fmtDate = BK.fmtDate, head = BK.head, imgAttr = BK.imgAttr, imgList = BK.imgList, imgSet = BK.imgSet, imgSrc = BK.imgSrc, inCat = BK.inCat, loadProducts = BK.loadProducts, money = BK.money, need = BK.need, num = BK.num, pName = BK.pName, pick = BK.pick, pieces = BK.pieces, prod = BK.prod, refreshMe = BK.refreshMe, render = BK.render, retry = BK.retry, admSkeleton = BK.admSkeleton, hasSessionKey = BK.hasSessionKey, roleLabel = BK.roleLabel, safeUrl = BK.safeUrl, setLang = BK.setLang, sheet = BK.sheet, shipRows = BK.shipRows, specsOf = BK.specsOf, statusLabel = BK.statusLabel, t = BK.t, updateCartBadge = BK.updateCartBadge, view404 = BK.view404, viewAccount = BK.viewAccount, viewCart = BK.viewCart, viewCategory = BK.viewCategory, viewCheckout = BK.viewCheckout, viewHome = BK.viewHome, viewOrder = BK.viewOrder, viewProduct = BK.viewProduct, viewQuote = BK.viewQuote, viewShipping = BK.viewShipping, waLink = BK.waLink;
 
   /* ==================================================================
@@ -169,7 +169,7 @@
         '<td data-label="' + t('admStock') + '">' +
           '<div class="adm-stock' + (Number(p.stock) > 0 ? '' : ' is-zero') + '">' +
             '<button type="button" class="stk-btn" data-stk="-1" data-id="' + esc(p.id) + '" aria-label="' + t('admStockMinus') + '">−</button>' +
-            '<b data-stk-val>' + (p.stock == null ? '—' : num(p.stock)) + '</b>' +
+            '<b data-stk-val>' + (p.stock == null ? '—' : numL(p.stock)) + '</b>' +
             '<button type="button" class="stk-btn" data-stk="1" data-id="' + esc(p.id) + '" aria-label="' + t('admStockPlus') + '">+</button>' +
           '</div>' +
         '</td>' +
@@ -208,7 +208,7 @@
           (o.governorate ? '<span>' + esc(o.governorate) + '</span>' : '') +
           (o.address ? '<span>' + esc(o.address) + '</span>' : '') +
           (o.notes ? '<span class="adm-order-note">' + esc(o.notes) + '</span>' : '') + '</td>' +
-        '<td data-label="' + t('orderItems') + '">' + num(count) + '</td>' +
+        '<td data-label="' + t('orderItems') + '">' + numL(count) + '</td>' +
         '<td data-label="' + t('admTotalCol') + '" dir="ltr">' + money(o.total) + '</td>' +
         '<td data-label="' + t('admStatusCol') + '"><select class="status-sel s-' + esc(o.status) + '" data-order="' + esc(o.id) + '">' + opts + '</select></td>' +
       '</tr>';
@@ -261,31 +261,31 @@
 
     var plan = st.plan || { create: [], update: [], reject: [], warnCat: [], total: 0 };
     var counts = '<div class="imp-counts">' +
-      '<div class="imp-count is-new"><b>' + num(plan.create.length) + '</b><span>' + t('impNew') + '</span></div>' +
-      '<div class="imp-count is-upd"><b>' + num(plan.update.length) + '</b><span>' + t('impUpd') + '</span></div>' +
-      '<div class="imp-count is-bad"><b>' + num(plan.reject.length) + '</b><span>' + t('impBad') + '</span></div>' +
+      '<div class="imp-count is-new"><b>' + numL(plan.create.length) + '</b><span>' + t('impNew') + '</span></div>' +
+      '<div class="imp-count is-upd"><b>' + numL(plan.update.length) + '</b><span>' + t('impUpd') + '</span></div>' +
+      '<div class="imp-count is-bad"><b>' + numL(plan.reject.length) + '</b><span>' + t('impBad') + '</span></div>' +
       '</div>';
 
     var rejRows = plan.reject.slice(0, 12).map(function (r) {
-      return '<tr><td dir="ltr">' + num(r.line) + '</td><td>' + esc(r.nameAr || r.nameEn || '—') + '</td><td>' + esc(r.reason) + '</td></tr>';
+      return '<tr><td dir="ltr">' + numL(r.line) + '</td><td>' + esc(r.nameAr || r.nameEn || '—') + '</td><td>' + esc(r.reason) + '</td></tr>';
     }).join('');
 
     var sample = plan.create.concat(plan.update).slice(0, 6).map(function (r) {
       return '<tr><td>' + esc((r.nameAr || r.nameEn || '').slice(0, 30)) + '</td><td dir="ltr">' + esc(r.code || '—') + '</td>' +
-        '<td dir="ltr">' + (r.price == null ? '—' : money(r.price)) + '</td><td dir="ltr">' + num(r.stock) + '</td>' +
+        '<td dir="ltr">' + (r.price == null ? '—' : money(r.price)) + '</td><td dir="ltr">' + numL(r.stock) + '</td>' +
         '<td>' + esc(r.cat ? catName(r.cat) : (r.catRaw ? r.catRaw + ' !' : '—')) + '</td></tr>';
     }).join('');
 
     var canCommit = !st.busy && (plan.create.length + plan.update.length) > 0;
     var body = '<div class="imp-maps">' + mapHtml + '</div>' + counts +
-      (plan.warnCat.length ? '<p class="adm-status is-err">' + t('impWarnCat') + ' ' + num(plan.warnCat.length) + '</p>' : '') +
+      (plan.warnCat.length ? '<p class="adm-status is-err">' + t('impWarnCat') + ' ' + numL(plan.warnCat.length) + '</p>' : '') +
       (sample ? '<h3 class="imp-h3">' + t('impPreviewH') + '</h3><div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
         '<th>' + t('admProduct') + '</th><th>' + t('admCode') + '</th><th>' + t('admPrice') + '</th><th>' + t('admStock') + '</th><th>' + t('admCat') + '</th>' +
         '</tr></thead><tbody>' + sample + '</tbody></table></div>' : '') +
       (rejRows ? '<h3 class="imp-h3">' + t('impRejH') + '</h3><div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
         '<th>' + t('impLine') + '</th><th>' + t('admProduct') + '</th><th>' + t('impWhy') + '</th>' +
         '</tr></thead><tbody>' + rejRows + '</tbody></table></div>' : '') +
-      (st.done ? '<p class="adm-status">' + t('impDone') + ' ' + num(st.done.created) + ' / ' + num(st.done.updated) + '</p>' : '') +
+      (st.done ? '<p class="adm-status">' + t('impDone') + ' ' + numL(st.done.created) + ' / ' + numL(st.done.updated) + '</p>' : '') +
       '<div class="imp-actions">' +
         '<button type="button" class="btn btn-ink btn-sm" id="impCommit"' + (canCommit ? '' : ' disabled') + '>' +
           (st.busy ? t('impWorking') : t('impCommit')) + '</button>' +
@@ -352,12 +352,12 @@
       };
       BEITAK.saveProduct(p, CATS).then(function () {
         if (r.existing) updated++; else created++;
-        st.msg = t('impWorking') + ' ' + num(i) + '/' + num(jobs.length);
+        st.msg = t('impWorking') + ' ' + numL(i) + '/' + numL(jobs.length);
         render();
         next();
       }).catch(function (e2) {
         failed++;
-        st.err = t('impRowFail') + ' ' + num(r.line) + ': ' + dbErrText(e2);
+        st.err = t('impRowFail') + ' ' + numL(r.line) + ': ' + dbErrText(e2);
         render();
         next();
       });
@@ -384,7 +384,7 @@
         st.headers = rows[hIdx];
         st.map = BKImport.autoMap(st.headers);
         st.kind = res.kind;
-        st.msg = t('impRows') + ' ' + num(rows.length - hIdx - 1);
+        st.msg = t('impRows') + ' ' + numL(rows.length - hIdx - 1);
         impReplan();
         render();
       }).catch(function (err) {
@@ -813,7 +813,7 @@
       if (hit) shown++;
     }
     var meta = document.getElementById('admSearchMeta');
-    if (meta) { meta.hidden = !needle; meta.textContent = needle ? num(shown) + ' ' + t('searchCount') : ''; }
+    if (meta) { meta.hidden = !needle; meta.textContent = needle ? numL(shown) + ' ' + t('searchCount') : ''; }
   }
   var admSearchTimer = null;
   document.addEventListener('input', function (e) {
