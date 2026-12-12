@@ -1316,6 +1316,9 @@
   }
 
   var lastKey = '';
+  var scrollMem = {};
+  var navBack = false;
+  window.addEventListener('popstate', function () { navBack = true; });
 
   /* الصفحات اللي محتاجة تسجيل دخول محتاجة مكتبة Supabase، بنحمّلها وقت الطلب */
   var NEEDS_LIB = { account: 1, admin: 1, order: 1, checkout: 1, supplier: 1 };
@@ -1323,6 +1326,9 @@
   function render() {
     var r = parse();
     var p0 = r.parts[0] || '';
+    /* مفتاح الصفحة الحالية: بنستخدمه عشان نعرف إحنا في صفحة جديدة ولا نفس الصفحة */
+    var routeKey = r.parts.join('/') + (r.params.toString() ? '?' + r.params.toString() : '');
+    var prevY = window.scrollY || window.pageYOffset || 0;
 
     if (NEEDS_LIB[p0] && !BEITAK.libReady() && !DB.libFailed) {
       if (!DB.libLoading) {
@@ -1401,8 +1407,17 @@
     document.body.classList.toggle('has-buybar', hasBar);
     document.body.classList.toggle('is-admin', isAdmin);
 
-    if (r.params.get('_') !== lastKey) window.scrollTo(0, 0);
-    lastKey = r.params.get('_');
+    /* كل صفحة جديدة تفتح من فوق. الرجوع بالزرار بيرجّع مكان التمرير اللي كان فيه */
+    if (routeKey !== lastKey) {
+      scrollMem[lastKey] = prevY;
+      if (navBack) {
+        window.scrollTo(0, scrollMem[routeKey] || 0);
+      } else {
+        window.scrollTo(0, 0);
+      }
+      lastKey = routeKey;
+      navBack = false;
+    }
 
     afterRender();
   }
