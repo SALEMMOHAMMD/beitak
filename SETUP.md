@@ -81,3 +81,27 @@ where id = (select id from auth.users where email = 'supplier@email.com');
 | الطلبات مش بتظهر في اللوحة | الحساب مش `owner` (المورد مش بيشوف طلبات) |
 | الصور مش بتترفع | الـ bucket مش موجود — شغّل `schema.sql` تاني |
 | `new row violates row-level security policy` | الحساب مش مسجل دخول، أو مش من أصحاب الصلاحية |
+
+---
+
+## حالة التشغيل (12 ديسمبر 2026)
+
+المشروع بقى شغّال فعلاً على Supabase:
+
+- Project ref: `vidibhkyzxjamhhwhmpg` (beitak, Frankfurt, Free plan)
+- `assets/js/config.js` متظبط بالـ Project URL والـ anon key
+- `supabase/schema.sql` اتشغّل على المشروع، وفيه دلوقتي قسم **GRANT** في الآخر.
+  من غيره كل الطلبات بترجع 403 "permission denied" حتى لو RLS متظبطة،
+  لأن RLS بتحدد الصفوف والـ GRANT بيحدد الجدول نفسه.
+
+اتأكد بالتجربة: 22 منتج و5 أقسام بتتقري للزائر، إنشاء طلب بيمشي (رقم الطلب 1001)،
+السعر والكمية بيتفرضوا من الكتالوج، إجمالي الطلب بيتحسب لوحده، العميل مش قادر
+يغيّر حالة الطلب، والمالك بيغيّرها (confirmed → shipped → delivered) وبيحذف.
+
+### اللي لسه ناقص
+
+1. **Auth → URL Configuration**: الـ Site URL لسه `http://localhost:3000`.
+   لازم يتغيّر لدومين الموقع بعد ما يترفع، وإلا لينكات تأكيد الإيميل هتضيع.
+2. الرفع على GitHub Pages: محتاج تسجيل دخول GitHub، والريبو لازم يكون اسمه
+   `beitak` و Public.
+3. بعد الرفع: جرّب الموقع نفسه على موبايل 360 و390 بكسل.
