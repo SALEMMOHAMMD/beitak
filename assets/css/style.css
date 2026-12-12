@@ -624,3 +624,5 @@ body.is-admin .wa-float{display:none}
   .cart-wrap,.checkout-wrap{grid-template-columns:1.6fr 1fr;align-items:start}
   .cart-sum{position:sticky;top:92px}
 }
+.cart-sum > .sum-row:first-child{border-top:0;padding-top:0}
+.cart-sum > .sum-h + .sum-list + .sum-row{border-top:1px solid var(--line)}
