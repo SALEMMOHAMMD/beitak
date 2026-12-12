@@ -239,6 +239,10 @@ ul,ol{margin:0;padding:0;list-style:none}
 }
 .card-add:hover{background:#000;border-color:#000}
 .card-add.is-added{background:#1E7A4C;border-color:#1E7A4C;color:#fff}
+.card-add.is-out{background:var(--bone-2);border-color:var(--line-2);color:var(--slate);cursor:not-allowed}
+.chip-out{background:rgba(255,253,250,.92);color:var(--slate);border:1px solid var(--line-2);top:auto;bottom:8px;letter-spacing:.02em}
+.cart-oos{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;color:#9A3B2A}
+.cart-oos-msg{font-size:12px;line-height:1.7;color:#9A3B2A;margin:10px 0 10px}
 .card-add svg{width:14px;height:14px;flex:0 0 auto}
 .card-wa{
   flex:0 0 44px;width:44px;min-height:44px;
@@ -731,3 +735,14 @@ body.is-admin .wa-float{display:none}
 .adm-skel-row span:nth-child(2){flex:0 0 22%}
 .adm-skel-row span:nth-child(3){flex:1 1 auto}
 @keyframes admSkel{0%{background-position:120% 0}100%{background-position:-20% 0}}
+
+/* ---------- المخزون في لوحة التحكم ---------- */
+.adm-stock{display:inline-flex;align-items:center;gap:4px}
+.adm-stock b{min-width:26px;text-align:center;font-family:var(--ff-disp);font-size:14px}
+.adm-stock.is-zero b{color:#9A3B2A}
+.stk-btn{
+  width:32px;height:32px;border-radius:8px;border:1px solid var(--line-2);background:var(--paper);
+  color:var(--ink);font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.stk-btn:hover{border-color:var(--ink)}
+.stk-btn:disabled{opacity:.45;cursor:progress}

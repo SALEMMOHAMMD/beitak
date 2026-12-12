@@ -76,6 +76,9 @@
     if (n >= 3 && n <= 10) return num(n) + ' قطع';
     return num(n) + ' قطعة';
   }
+  /* المخزون: null معناها مش متحدد، فبنعتبرها متوفرة */
+  function inStock(p) { return p.stock == null || Number(p.stock) > 0; }
+
   function cat(slug) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].slug === slug) return CATS[i];
     return null;
@@ -156,6 +159,9 @@
   }
   function cartCount() {
     return cartGet().reduce(function (n, x) { return n + (x.qty || 0); }, 0);
+  }
+  function hasOutOfStock() {
+    return cartLines().some(function (it) { return !inStock(it.p); });
   }
   function cartSum() {
     return cartLines().reduce(function (s, it) {
@@ -318,6 +324,11 @@
     admPrice: ['السعر', 'Price'],
     admCat: ['القسم', 'Category'],
     admStock: ['المخزون', 'Stock'],
+    admStockQty: ['الكمية المتاحة', 'Stock quantity'],
+    admStockHint: ['٠ معناه إن المنتج ظاهر ومكتوب عليه "تم انتهاء الكمية" ومينفعش يتضاف للسلة.', '0 keeps the product visible with "Out of stock" and blocks add-to-cart.'],
+    admStockMinus: ['قلل الكمية', 'Decrease stock'],
+    admStockPlus: ['زود الكمية', 'Increase stock'],
+    admStockSaved: ['المخزون اتحدث.', 'Stock updated.'],
     admFeatured: ['مميز', 'Featured'],
     admEmpty: ['مفيش منتجات. ابدأ بإضافة منتج.', 'No products yet. Add one to start.'],
     admNewTitle: ['منتج جديد', 'New product'],
@@ -495,6 +506,7 @@
         '<div class="card-fig">' +
           '<img src="' + imgAttr(im[0]) + '"' + imgSet(im[0]) + ' alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" decoding="async" width="400" height="500">' +
           (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') +
+          (inStock(p) ? '' : '<span class="chip chip-out">' + t('outOfStock') + '</span>') +
         '</div>' +
         '<div class="card-body">' +
           '<div class="card-cat">' + esc(catName(p.cat)) + '</div>' +
@@ -506,7 +518,9 @@
         '</div>' +
       '</a>' +
       '<div class="card-acts">' +
-        '<button type="button" class="card-add" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>' +
+        (inStock(p)
+          ? '<button type="button" class="card-add" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>'
+          : '<button type="button" class="card-add is-out" disabled aria-disabled="true">' + t('outOfStock') + '</button>') +
         '<a class="card-wa" href="' + esc(waLink(MSG.cardAsk(p))) + '" target="_blank" rel="noopener" aria-label="' + esc(t('cardWa')) + '" title="' + esc(t('cardWa')) + '">' + ICO.wa + '</a>' +
       '</div>' +
     '</div>';
@@ -689,7 +703,9 @@
             : '<div class="price"><b class="ask">' + t('priceAsk') + '</b>' + (p.sample ? '<span class="chip">' + t('chipSample') + '</span>' : '') + '</div>') +
           '<div class="pdp-actions">' +
             '<a class="btn btn-wa" style="grid-column:1/-1" href="' + order + '" target="_blank" rel="noopener">' + ICO.wa + t('orderWa') + '</a>' +
-            '<button type="button" class="btn btn-ink" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>' +
+            (inStock(p)
+              ? '<button type="button" class="btn btn-ink" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>'
+              : '<button type="button" class="btn btn-ink" disabled aria-disabled="true">' + t('outOfStock') + '</button>') +
             '<a class="btn btn-ghost" href="#/quote?p=' + p.slug + '">' + t('quoteBtn') + '</a>' +
           '</div>' +
           '<div class="ship-box">' + shipRows() +
@@ -713,7 +729,9 @@
       (p.price
         ? '<div class="price"><b>' + money(p.price) + '</b><span>' + t('currency') + '</span></div>'
         : '<div class="price"><b class="ask">' + t('priceAsk') + '</b></div>') +
-      '<button type="button" class="btn btn-ink" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>' +
+      (inStock(p)
+        ? '<button type="button" class="btn btn-ink" data-add-cart="' + esc(p.slug) + '">' + t('addToCart') + '</button>'
+        : '<button type="button" class="btn btn-ink" disabled aria-disabled="true">' + t('outOfStock') + '</button>') +
       '<a class="btn btn-wa" href="' + order + '" target="_blank" rel="noopener">' + t('orderWa') + '</a>' +
     '</div>';
   }
@@ -813,6 +831,9 @@
     addToCart: ['ضيف للسلة', 'Add to cart'],
     added: ['اتضافت للسلة', 'Added to your cart'],
     cardWa: ['اسأل عن المنتج على واتساب', 'Ask about this product on WhatsApp'],
+    outOfStock: ['نفذت الكمية', 'Sold out'],
+    outOfStockAsk: ['اسأل إمتى ترجع', 'Ask when it is back'],
+    cartOutOfStock: ['فيه قطعة في السلة كميتها خلصت. شيلها أو كلمنا على واتساب ونقولك إمتى ترجع.', 'An item in your cart is out of stock. Remove it, or message us on WhatsApp and we will tell you when it is back.'],
     orderKeepP: ['احتفظ بالينك ده — بيفتح طلبك من أي موبايل أو جهاز', 'Keep this link. It opens your order on any phone or device.'],
     orderCopy: ['انسخ الينك', 'Copy link'],
     orderSendWa: ['ابعت الطلب على واتساب', 'Send the order on WhatsApp'],
@@ -1122,6 +1143,7 @@
         '<div class="cart-main">' +
           '<a class="cart-name" href="#/p/' + esc(p.slug) + '">' + esc(pName(p)) + '</a>' +
           '<span class="cart-meta">' + esc(catName(p.cat)) + (p.code ? ' · ' + esc(p.code) : '') + '</span>' +
+          (inStock(p) ? '' : '<span class="cart-oos">' + t('outOfStock') + '</span>') +
           '<div class="cart-controls">' +
             '<div class="qty"><button type="button" data-dec aria-label="-">−</button>' +
             '<span>' + num(it.qty) + '</span>' +
@@ -1142,7 +1164,10 @@
         '<aside class="cart-sum">' +
           '<div class="sum-row"><span>' + t('cartSubtotal') + '</span><b>' + money(cartSum()) + ' ' + t('currency') + '</b></div>' +
           '<p class="sum-note">' + t('cartShippingNote') + '</p>' +
-          '<a class="btn btn-ink btn-block" href="#/checkout">' + t('cartCheckout') + '</a>' +
+          (hasOutOfStock()
+            ? '<p class="cart-oos-msg">' + t('cartOutOfStock') + '</p>' +
+              '<a class="btn btn-wa btn-block" href="' + waLink(MSG.generic()) + '" target="_blank" rel="noopener">' + ICO.wa + t('orderTalk') + '</a>'
+            : '<a class="btn btn-ink btn-block" href="#/checkout">' + t('cartCheckout') + '</a>') +
           '<a class="btn btn-ghost btn-block" href="#/c/all" style="margin-top:8px">' + t('cartContinue') + '</a>' +
         '</aside>' +
       '</div>' +
@@ -1158,6 +1183,11 @@
     if (!cartLines().length) {
       return '<div class="wrap"><div class="empty"><h1>' + t('cartEmpty') + '</h1><p>' + t('cartEmptyP') + '</p>' +
         '<a class="btn btn-ink" href="#/c/all">' + t('ctaBrowse') + '</a></div></div>';
+    }
+    if (hasOutOfStock()) {
+      return '<div class="wrap"><div class="empty"><h1>' + t('outOfStock') + '</h1>' +
+        '<p>' + t('cartOutOfStock') + '</p>' +
+        '<a class="btn btn-ghost" href="#/cart">' + t('cart') + '</a></div></div>';
     }
     var unpriced = cartLines().filter(function (it) { return it.p.price == null; });
     if (unpriced.length) {
@@ -1769,6 +1799,8 @@
     /* نفس اللمسة ما تضيفش مرتين (touch + click) */
     if (b.getAttribute('data-busy') === '1') return;
     b.setAttribute('data-busy', '1');
+    var p = prod(b.getAttribute('data-add-cart'));
+    if (p && !inStock(p)) return;
     cartAdd(b.getAttribute('data-add-cart'), 1);
     var old = b.innerHTML;
     b.classList.add('is-added');

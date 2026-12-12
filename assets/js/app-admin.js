@@ -123,6 +123,7 @@
         fld('a-price', t('admPrice'), v.price == null ? '' : v.price, { type: 'number', step: '1', dir: 'ltr', hint: t('admPriceHint') }) +
         '<div class="field"><label for="a-cat">' + t('admCat') + '</label><select id="a-cat">' + catOpts + '</select></div>' +
         fld('a-slug', t('admSlug'), v.slug, { dir: 'ltr', hint: t('admSlugHint') }) +
+        fld('a-stock', t('admStockQty'), v.stock == null ? '0' : v.stock, { type: 'number', step: '1', dir: 'ltr', hint: t('admStockHint') }) +
         fld('a-stockAr', t('admStock') + ' — AR', v.stockAr) +
         fld('a-stockEn', t('admStock') + ' — EN', v.stockEn, { dir: 'ltr' }) +
         '<div class="field f-wide"><label for="a-img">' + t('admImgUrl') + '</label>' +
@@ -153,7 +154,13 @@
         '<td data-label="' + t('admCode') + '" dir="ltr">' + esc(p.code || '—') + '</td>' +
         '<td data-label="' + t('admPrice') + '" dir="ltr">' + (p.price ? money(p.price) : '<i>' + t('admPriceEmpty') + '</i>') + '</td>' +
         '<td data-label="' + t('admCat') + '">' + esc(catName(p.cat)) + '</td>' +
-        '<td data-label="' + t('admStock') + '">' + esc(pick(p.stockAr, p.stockEn) || '—') + '</td>' +
+        '<td data-label="' + t('admStock') + '">' +
+          '<div class="adm-stock' + (Number(p.stock) > 0 ? '' : ' is-zero') + '">' +
+            '<button type="button" class="stk-btn" data-stk="-1" data-id="' + esc(p.id) + '" aria-label="' + t('admStockMinus') + '">−</button>' +
+            '<b data-stk-val>' + (p.stock == null ? '—' : num(p.stock)) + '</b>' +
+            '<button type="button" class="stk-btn" data-stk="1" data-id="' + esc(p.id) + '" aria-label="' + t('admStockPlus') + '">+</button>' +
+          '</div>' +
+        '</td>' +
         '<td data-label="' + t('admActive') + '">' + (p.active === false ? '<i>' + t('admHiddenCol') + '</i>' : '✓') + '</td>' +
         '<td data-label="' + t('admFeatured') + '" class="adm-star">' + (p.featured ? '★' : '·') + '</td>' +
         '<td class="adm-acts">' +
@@ -315,6 +322,7 @@
       descEn: val('a-descEn').trim(),
       price: val('a-price').trim() === '' ? null : Number(val('a-price')),
       code: val('a-code').trim(),
+      stock: val('a-stock').trim() === '' ? 0 : Math.max(0, Math.round(Number(val('a-stock'))) || 0),
       stockAr: val('a-stockAr').trim(),
       stockEn: val('a-stockEn').trim(),
       img: val('a-img').trim(),
@@ -327,6 +335,36 @@
   }
 
   /* ---------------- الأحداث ---------------- */
+  /* تعديل المخزون بضغطة من جدول المنتجات */
+  function bindStock(root) {
+    if (!root || root.__stk) return;
+    root.__stk = true;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-stk]') : null;
+      if (!b) return;
+      e.preventDefault();
+      var id = b.getAttribute('data-id');
+      var step = Number(b.getAttribute('data-stk'));
+      var p = (DB.adminProducts || []).filter(function (x) { return x.id === id; })[0];
+      if (!p) return;
+      var next = Math.max(0, (Number(p.stock) || 0) + step);
+      if (next === Number(p.stock)) return;
+      b.disabled = true;
+      BEITAK.saveProduct(Object.assign({}, p, { stock: next })).then(function (row) {
+        p.stock = row && row.stock_qty != null ? Number(row.stock_qty) : next;
+        if (p.slug) {
+          for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) ITEMS[i].stock = p.stock;
+        }
+        ADM.msg = t('admStockSaved');
+        render();
+      }).catch(function (err) {
+        b.disabled = false;
+        ADM.err = dbErrText(err);
+        render();
+      });
+    });
+  }
+
   function initAdmin() {
     var root = document.getElementById('admRoot');
     var gateAuth = document.getElementById('admAuth');
@@ -347,6 +385,7 @@
       return;
     }
     if (!root) return;
+    bindStock(root);
 
     /* دعوة مورد جديد */
     var invForm = document.getElementById('supInviteForm');
