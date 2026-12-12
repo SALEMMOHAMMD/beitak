@@ -459,8 +459,31 @@ window.BEITAK = (function () {
     var cached = guestOrderGet(id);
     if (cached) return Promise.resolve(cached);
     return withClient(function (sb) {
-      return sb.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle()
-        .then(function (res) { return unwrap(res); });
+      return sb.auth.getSession().then(function (res) {
+        var s = res && res.data ? res.data.session : null;
+        if (s && s.user) {
+          return sb.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle()
+            .then(function (r) { return unwrap(r); });
+        }
+        /* الزائر: بيقرا الطلب من دالة آمنة على السيرفر، فاللينك بيفتح من أي جهاز */
+        return fetch(cfg.SUPABASE_URL + '/rest/v1/rpc/get_guest_order', {
+          method: 'POST',
+          headers: {
+            apikey: cfg.SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({ p_id: id })
+        }).then(function (r) {
+          return r.text().then(function (t) {
+            var d = null;
+            try { d = JSON.parse(t); } catch (e) {}
+            if (!r.ok) throw new Error((d && (d.message || d.hint)) || ('rpc-' + r.status));
+            if (d && d.id) guestOrderSave(d);
+            return d;
+          });
+        });
+      });
     });
   }
 
