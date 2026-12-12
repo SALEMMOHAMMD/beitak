@@ -13,6 +13,14 @@
   var LS_ADMIN = 'beitak:admin:open';
 
   var app = document.getElementById('app');
+  /* اللمسة نفسها لينك جوه كارت لينك: بنمسك الضغطة قبل ما الكارت يتنقل */
+  app.addEventListener('click', function (e) {
+    var sw = e.target && e.target.closest ? e.target.closest('.sw[data-slug]') : null;
+    if (!sw) return;
+    e.preventDefault();
+    e.stopPropagation();
+    location.hash = '#/p/' + sw.getAttribute('data-slug');
+  }, true);
   var head = document.getElementById('siteHead');
   var sheet = document.getElementById('sheet');
 
@@ -167,8 +175,8 @@
     footCatsH: ['الأقسام', 'Categories'],
     footContactH: ['تواصل', 'Contact'],
     footNote1: ['الأسعار والتوفر بيتأكدوا على رقمك قبل الشحن.', 'Prices and availability are confirmed on your number before we ship.'],
-    footNote2: ['الصور توضيحية لحد ما صور كتالوج ألفا توصل. الأكواد والأسعار المعروضة منشورة من موزع معتمد، والسعر النهائي بنأكده على واتساب.',
-      'Images are illustrative until ALFA catalogue photos arrive. The codes and prices shown are published by an authorised dealer; we confirm the final price on WhatsApp.'],
+    footNote2: ['الصور توضيحية لحد ما صور كتالوج ألفا توصل. الأكواد والأسعار المعروضة منشورة من موزع معتمد، والسعر النهائي بنأكده معاك قبل الشحن.',
+      'Images are illustrative until ALFA catalogue photos arrive. The codes and prices shown are published by an authorised dealer; we confirm the final price on your number.'],
     footAdmin: ['لوحة التحكم', 'Admin'],
     noscript: ['الموقع محتاج JavaScript. كلمنا على واتساب 01094725433.', 'This site needs JavaScript. Reach us on WhatsApp 01094725433.'],
 
@@ -190,7 +198,7 @@
     strip1T: ['شحن لكل المحافظات', 'Shipping across Egypt'],
     strip1S: ['كل القطع صغيرة وبتتشحن في كرتونة', 'Every piece is small and ships in a box'],
     strip2T: ['تأكيد قبل الشحن', 'Confirmed before shipping'],
-    strip2S: ['السعر والتوفر بنأكدهم على واتساب', 'We confirm price and availability on WhatsApp'],
+    strip2S: ['السعر والتوفر بنأكدهم على رقمك', 'We confirm price and availability on your number'],
     strip3T: ['دفع عند الاستلام', 'Cash on delivery'],
     strip3S: ['تدفع لما الطلب يوصلك', 'You pay when it arrives'],
 
@@ -198,7 +206,7 @@
     secHowH2: ['بتشتري إزاي؟', 'How to buy'],
     step1T: ['تختار القطعة', 'Pick your piece'],
     step1S: ['اتفرج على الأقسام وافتح صفحة المنتج، وشوف السعر والمواصفات.', 'Browse the categories and open a product page to see the price and specs.'],
-    step2T: ['تأكد على واتساب', 'Confirm on WhatsApp'],
+    step2T: ['التأكيد على رقمك', 'Confirmed on your number'],
     step2S: ['تبعتلنا القطعة، وبنأكد لك السعر والتوفر وميعاد الشحن.', 'Send us the piece and we confirm the price, availability and shipping date.'],
     step3T: ['الطلب يوصلك', 'It arrives'],
     step3S: ['بنشحن لكل المحافظات، وتدفع عند الاستلام.', 'We ship to every governorate, and you pay on delivery.'],
@@ -230,15 +238,15 @@
     chipSample: ['نموذج', 'Draft'],
     noteReal: ['الكود والمواصفات منشورين من موزع معتمد لألفا، والسعر المعروض سعر مرجعي للسوق — بنأكد السعر النهائي والميعاد على رقمك قبل الشحن. الصور توضيحية لحد ما صور الكتالوج توصل.',
       'The code and specs are published by an authorised ALFA dealer and the price shown is a market reference. We confirm the final price and date on your number before shipping. Images are illustrative until catalogue photos arrive.'],
-    noteSample: ['المراية دي من المورد ولسه من غير كود ولا سعر — بنأكدهم معاك على واتساب. الصور توضيحية.',
-      'This mirror comes from the supplier and has no code or price yet, so we confirm both with you on WhatsApp. Images are illustrative.'],
+    noteSample: ['المراية دي من المورد ولسه من غير كود ولا سعر — بنأكدهم معاك على رقمك. الصور توضيحية.',
+      'This mirror comes from the supplier and has no code or price yet, so we confirm both with you on your number. Images are illustrative.'],
     relatedEyebrow: ['من نفس القسم', 'From the same category'],
     relatedH2: ['قطع تانية', 'More pieces'],
     seeCat: ['شوف القسم', 'See the category'],
 
     quoteEyebrow: ['عرض سعر', 'Quote'],
     quoteH1: ['قول لنا محتاج إيه', 'Tell us what you need'],
-    quoteP: ['قطعة واحدة أو تجهيز حمام كامل. بنرد عليك بالسعر والتوفر وميعاد الشحن على واتساب.', 'One piece or a whole bathroom. We come back with the price, availability and shipping date on WhatsApp.'],
+    quoteP: ['قطعة واحدة أو تجهيز حمام كامل. بنرد عليك بالسعر والتوفر وميعاد الشحن على رقمك.', 'One piece or a whole bathroom. We come back with the price, availability and shipping date on your number.'],
     fName: ['الاسم', 'Name'],
     phName: ['اسمك', 'Your name'],
     fPhone: ['رقم الموبايل', 'Mobile number'],
@@ -264,7 +272,7 @@
     shipPayH: ['الدفع', 'Payment'],
     shipPayP: ['الدفع عند الاستلام. بتدفع لما الطلب يوصلك، وبعد ما تتأكد إنه هو اللي طلبته.', 'Cash on delivery. You pay when it reaches you, after you have checked it is what you asked for.'],
     shipConfH: ['التأكيد قبل الشحن', 'Before we ship'],
-    shipConf1: ['بنأكد السعر النهائي والتوفر على واتساب قبل ما نجهز الطلب.', 'We confirm the final price and availability on WhatsApp before we pack the order.'],
+    shipConf1: ['بنأكد السعر النهائي والتوفر على رقمك قبل ما نجهز الطلب.', 'We confirm the final price and availability on your number before we pack the order.'],
     shipConf2: ['لو القطعة مش متوفرة عند المورد، بنقول لك على طول وبنرشح بديل.', 'If the piece is out of stock at the supplier we tell you straight away and suggest an alternative.'],
     shipConf3: ['لو محتاج أكتر من قطعة، ابعتهم كلهم في رسالة واحدة ونعملك عرض سعر واحد.', 'Need more than one piece? Send them all in one message and we will quote them together.'],
     shipFullH: ['تجهيز حمام كامل', 'A whole bathroom'],
@@ -427,6 +435,32 @@
   }
 
   /* ---------------- كروت ---------------- */
+  /* اللمسات: نستنتج التشطيب من اسم القطعة ونعرض باقي التشطيبات اللي بنفس الكود */
+  function finishInfo(p) {
+    var n = (p.nameAr || '') + ' ' + (p.nameEn || '');
+    if (/روز|rose/i.test(n)) return { k: 'rose', c: '#C3907F' };
+    if (/جولد|ذهب|gold/i.test(n)) return { k: 'gold', c: '#B99553' };
+    if (/أسود|اسود|black/i.test(n)) return { k: 'black', c: '#262A2E' };
+    if (/كروم|chrome|ستانلس|steel/i.test(n)) return { k: 'chrome', c: '#B6BBC1' };
+    if (/أبيض|ابيض|white/i.test(n)) return { k: 'white', c: '#EFEAE1' };
+    return null;
+  }
+  function sameCode(p) {
+    if (!p.code) return [];
+    return ITEMS.filter(function (x) { return x.code === p.code; });
+  }
+  function swatches(p) {
+    var sib = sameCode(p);
+    if (sib.length < 2) return '';
+    var dots = sib.map(function (x) {
+      var f = finishInfo(x);
+      if (!f) return '';
+      return '<span class="sw' + (x.slug === p.slug ? ' is-on' : '') + '" data-slug="' + esc(x.slug) +
+        '" style="--sw:' + f.c + '" title="' + esc(f.k) + '" aria-label="' + esc(f.k) + '"></span>';
+    }).join('');
+    return dots ? '<div class="swatches">' + dots + '</div>' : '';
+  }
+
   function card(p) {
     var im = imgList(p);
     return '<a class="card" href="#/p/' + p.slug + '">' +
@@ -437,6 +471,7 @@
       '<div class="card-body">' +
         '<div class="card-cat">' + esc(catName(p.cat)) + '</div>' +
         '<div class="card-name">' + esc(pName(p)) + '</div>' +
+        swatches(p) +
         (p.price
           ? '<div class="card-price"><b>' + money(p.price) + '</b><span>' + t('currency') + '</span></div>'
           : '<div class="card-price"><b class="ask">' + t('priceAsk') + '</b></div>') +
@@ -731,7 +766,7 @@
   var T2 = {
     cart: ['السلة', 'Cart'],
     cartTitle: ['سلة الطلب', 'Your cart'],
-    cartSub: ['راجع القطع قبل ما تكمل، والسعر النهائي بنأكده على واتساب.', 'Check the pieces before you continue. We confirm the final price on WhatsApp.'],
+    cartSub: ['راجع القطع قبل ما تكمل، والسعر النهائي بنأكده معاك قبل الشحن.', 'Check the pieces before you continue. We confirm the final price on WhatsApp.'],
     cartEmpty: ['السلة فاضية', 'Your cart is empty'],
     cartEmptyP: ['ضيف قطعة من المعرض وارجع هنا.', 'Add a piece from the shop and come back here.'],
     cartQty: ['الكمية', 'Qty'],
