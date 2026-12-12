@@ -173,7 +173,7 @@
     noscript: ['الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.', 'This site needs JavaScript. Reach us on WhatsApp 01283948336.'],
 
     heroEyebrow: ['أدوات صحية — توصيل لكل المحافظات', 'Sanitary ware — delivered across Egypt'],
-    heroH1: ['كل حاجة للدش، من مورد واحد', 'Everything for the shower, from one supplier'],
+    heroH1: ['كل حاجة للحمام، من مورد واحد', 'Everything for the bathroom, from one supplier'],
     heroP: ['سماعات دش، مخارج دفن، صفايات شاور، إكسسوارات، ومرايات بإضاءة. قطع صغيرة بتتشحن لكل المحافظات، والسعر والتوفر بنأكدهم معاك على واتساب قبل الشحن.',
       'Shower sets, concealed outlets, linear drains, accessories and backlit mirrors. Small pieces we ship to every governorate. Price and stock are confirmed with you on WhatsApp before we ship.'],
     ctaBrowse: ['اتفرج على المنتجات', 'Browse the products'],
@@ -444,6 +444,19 @@
     '</a>';
   }
 
+  /* هيكل مؤقت للكروت: الشبكة مش بتفضل فاضية والزائر شايف إن فيه حاجة جاية */
+  function skeletonCards(n) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      out += '<div class="card is-skel" aria-hidden="true">' +
+        '<div class="card-fig"></div>' +
+        '<div class="card-body"><span class="skel-line" style="width:40%"></span>' +
+        '<span class="skel-line" style="width:80%"></span>' +
+        '<span class="skel-line" style="width:55%"></span></div></div>';
+    }
+    return out;
+  }
+
   function shipRows() {
     return '<div class="ship-row">' + ICO.truck + '<span>' + t('shipRow1') + '</span></div>' +
       '<div class="ship-row">' + ICO.check + '<span>' + t('shipRow2a') + pick(STORE.shippingDaysAr, STORE.shippingDaysEn) + '</span></div>' +
@@ -553,7 +566,8 @@
       '<div class="page-head"><span class="eyebrow">' + (isAll ? t('shop') : t('categoryWord')) + '</span>' +
         '<h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>' +
       (isAll ? '' : '<div style="margin:14px 0 0"><a class="sec-link" href="#/c/all">' + t('allProducts') + ' ' + ICO.arrow() + '</a></div>') +
-      '<div class="grid" style="margin-top:22px">' + list.map(card).join('') + '</div>' +
+      '<div class="grid" style="margin-top:22px">' +
+        (list.length ? list.map(card).join('') : skeletonCards(6)) + '</div>' +
       '<div style="height:20px"></div>' +
     '</div>';
   }
@@ -1589,21 +1603,57 @@
   updateCartBadge();
   render();
 
-  /* لو Supabase متوصل: هات المعرض من قاعدة البيانات (fetch مباشر، من غير المكتبة) */
+  /* المعرض بيتخزن على المتصفح: الزيارة التانية بتفتح بالمنتجات فورًا،
+     والطلب على الشبكة بيحصل في الخلفية أو بعد دقيقة من آخر تحديث */
+  var LS_CAT = 'beitak:catalog:v1';
+  var CAT_TTL = 60000;
+
+  function catRead() {
+    try {
+      var raw = localStorage.getItem(LS_CAT);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || o.v !== 1 || !Array.isArray(o.products) || !o.products.length) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function catWrite(c) {
+    try {
+      localStorage.setItem(LS_CAT, JSON.stringify({
+        v: 1, t: Date.now(), products: c.products, categories: c.categories
+      }));
+    } catch (e) {}
+  }
+
+  function applyCatalog(c) {
+    if (c.products && c.products.length) ITEMS = c.products;
+    if (c.categories && c.categories.length) CATS = c.categories;
+    DB.catalogTried = true;
+    buildChrome();
+    render();
+  }
+
   if (BEITAK.configured()) {
-    BEITAK.fetchCatalog().then(function (c) {
-      if (c.products && c.products.length) ITEMS = c.products;
-      if (c.categories && c.categories.length) CATS = c.categories;
-      DB.catalogTried = true;
-      buildChrome();
-      render();
+    var cached = catRead();
+    if (cached) {
+      applyCatalog(cached);
+      if (Date.now() - cached.t < CAT_TTL) {
+        /* لسه جديد: مفيش داعي نطلب من الشبكة */
+        var skipFetch = true;
+      }
+    }
+    if (!skipFetch) BEITAK.fetchCatalog().then(function (c) {
+      catWrite(c);
+      applyCatalog(c);
     }).catch(function (e) {
       DB.catalogTried = true;
       DB.err.catalog = dbErrText(e);
       render();
     });
+  }
 
-    /* مكتبة Supabase (٢٢٠ كيلو) مش بتتحمّل غير لو فيه جلسة محفوظة،
+  /* مكتبة Supabase (٢٢٠ كيلو) مش بتتحمّل غير لو فيه جلسة محفوظة،
        أو أول ما حد يدخل صفحة محتاجة تسجيل دخول. الزائر العادي مينزّلهاش. */
     var hasSession = false;
     try {
@@ -1628,7 +1678,6 @@
         }
       }).catch(function () {});
     });
-  }
 
   /* كل الدوال المشتركة اللي ملف لوحة التحكم بيستخدمها */
   window.BK = { admin: null, CATS: CATS, DB: DB, ICO: ICO, IMG: IMG, ITEMS: ITEMS, LANG: LANG, LS_ADMIN: LS_ADMIN, LS_CART: LS_CART, LS_LANG: LS_LANG, LS_PROD: LS_PROD, MSG: MSG, T: T, T2: T2, app: app, applyStatic: applyStatic, card: card, cartAdd: cartAdd, cartCount: cartCount, cartDrop: cartDrop, cartGet: cartGet, cartLines: cartLines, cartQty: cartQty, cartSet: cartSet, cartSum: cartSum, cat: cat, catName: catName, dbErrText: dbErrText, dbLoad: dbLoad, esc: esc, fmtDate: fmtDate, head: head, imgAttr: imgAttr, imgList: imgList, imgSet: imgSet, imgSrc: imgSrc, inCat: inCat, loadProducts: loadProducts, money: money, need: need, num: num, pName: pName, pick: pick, pieces: pieces, prod: prod, refreshMe: refreshMe, retry: retry, roleLabel: roleLabel, safeUrl: safeUrl, setLang: setLang, sheet: sheet, shipRows: shipRows, specsOf: specsOf, statusLabel: statusLabel, t: t, updateCartBadge: updateCartBadge, view404: view404, viewAccount: viewAccount, viewCart: viewCart, viewCategory: viewCategory, viewCheckout: viewCheckout, viewHome: viewHome, viewOrder: viewOrder, viewProduct: viewProduct, viewQuote: viewQuote, viewShipping: viewShipping, waLink: waLink };

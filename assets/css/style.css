@@ -626,3 +626,11 @@ body.is-admin .wa-float{display:none}
 }
 .cart-sum > .sum-row:first-child{border-top:0;padding-top:0}
 .cart-sum > .sum-h + .sum-list + .sum-row{border-top:1px solid var(--line)}
+
+/* هيكل مؤقت للكروت قبل ما المنتجات توصل */
+.card.is-skel{pointer-events:none}
+.card.is-skel .card-fig{background:linear-gradient(100deg,var(--bone-2) 30%,rgba(255,255,255,.55) 50%,var(--bone-2) 70%);background-size:220% 100%;animation:skel 1.4s ease-in-out infinite}
+.card.is-skel .card-body{display:flex;flex-direction:column;gap:8px;padding:12px 0}
+.skel-line{display:block;height:10px;border-radius:6px;background:var(--bone-2)}
+@keyframes skel{0%{background-position:120% 0}100%{background-position:-20% 0}}
+@media (prefers-reduced-motion:reduce){.card.is-skel .card-fig{animation:none}}
