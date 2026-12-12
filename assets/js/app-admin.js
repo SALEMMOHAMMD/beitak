@@ -444,6 +444,9 @@
       (isSupplier ? '<p class="adm-count">' + t('supIntro') + '</p>' : '') +
       (isSupplier ? viewSupPassword() : '') +
       '<div class="tabs adm-tabs">' + tabsHtml + '</div>' +
+      (tab === 'orders'
+        ? '<div class="adm-toolbar"><button type="button" class="btn btn-ghost btn-sm" id="admReloadOrders">' + t('admRefresh') + '</button></div>'
+        : '') +
       (tab === 'products'
         ? '<div class="adm-toolbar"><button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
           (BEITAK.isStaff(DB.me.role) ? '<button type="button" class="btn btn-ghost btn-sm" id="admImport">' + t('impOpen') + '</button>' : '') +
@@ -668,7 +671,12 @@
       if (tabBtn) {
         ADM.tab = tabBtn.getAttribute('data-adm-tab');
         ADM.editId = null; ADM.msg = ''; ADM.err = '';
-        if (ADM.tab === 'orders' && DB.adminOrders === null) need('adminOrders', function () { return BEITAK.listOrders(); });
+        /* الطلبات بتتقرا من جديد كل مرة تفتح التاب: طلب جديد مايستخباش */
+        if (ADM.tab === 'orders') {
+          DB.adminOrders = null;
+          DB.failed.adminOrders = false;
+          need('adminOrders', function () { return BEITAK.listOrders(); });
+        }
         render();
         return;
       }
@@ -697,6 +705,7 @@
       if (id === 'admImport') { ADM.imp = { on: true, step: 'idle', rows: null, headers: null, map: {}, plan: null, msg: '', err: '', done: null, busy: false }; ADM.editId = null; render(); }
       if (id === 'admCancel') { ADM.editId = null; render(); }
       if (id === 'admReload') { retry('adminProducts', function () { return BEITAK.listProductsAdmin(); }); ADM.editId = null; render(); }
+      if (id === 'admReloadOrders') { DB.adminOrders = null; retry('adminOrders', function () { return BEITAK.listOrders(); }); render(); }
       if (id === 'admLogout') {
         BEITAK.signOut().then(function () {
           DB.me = null; DB.adminProducts = null; DB.adminOrders = null; ADM.editId = null; render();
