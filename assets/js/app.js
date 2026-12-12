@@ -2100,6 +2100,15 @@
   });
 
   /* بيتأكد إن النسخة اللي شغالة هي آخر نسخة منشورة، وبيعيد التحميل مرة واحدة لو لأ */
+  /* المورد اللي داخل بلينك الإيميل: بنعلّم الجلسة إن الدخول جاي من لينك،
+     عشان بطاقة "حط كلمة السر" تظهر له هو بس، مش لكل مورد عمل حساب بكلمة سر. */
+  try {
+    var __h = location.hash || '', __s = location.search || '';
+    if (/access_token=|type=magiclink|error_description=/.test(__h) || /[?&]code=/.test(__s)) {
+      sessionStorage.setItem('bk:otp', '1');
+    }
+  } catch (e) {}
+
   (function versionBeacon() {
     if (location.search.indexOf('noreload') > -1) return;
     try {

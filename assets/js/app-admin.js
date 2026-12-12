@@ -452,7 +452,7 @@
       (DB.err.catalog ? '<p class="adm-status is-err">' + t('admLoadErr') + esc(DB.err.catalog) + '</p>' : '') +
       (DB.err.adminProducts ? '<p class="adm-status is-err">' + t('admLoadErr') + esc(DB.err.adminProducts) + '</p>' : '') +
       (isSupplier ? '<p class="adm-count">' + t('supIntro') + '</p>' : '') +
-      (isSupplier ? viewSupPassword() : '') +
+      (isSupplier && needsPassCard() ? viewSupPassword() : '') +
       '<div class="tabs adm-tabs">' + tabsHtml + '</div>' +
       (tab === 'orders'
         ? '<div class="adm-toolbar"><button type="button" class="btn btn-ghost btn-sm" id="admReloadOrders">' + t('admRefresh') + '</button></div>'
@@ -465,6 +465,11 @@
         : '') +
       body +
     '</div>';
+  }
+
+  /* بطاقة كلمة السر بتظهر بس لو الدخول جاي من لينك الإيميل (مفيش كلمة سر) */
+  function needsPassCard() {
+    try { return sessionStorage.getItem('bk:otp') === '1'; } catch (e) { return false; }
   }
 
   /* بطاقة كلمة السر للمورد اللي دخل بلينك الإيميل */
@@ -670,6 +675,8 @@
         if (!p1 || p1.length < 6) { ADM.passErr = t('supPassShort'); ADM.passMsg = ''; render(); return; }
         ADM.passErr = ''; ADM.passMsg = '';
         BEITAK.setPassword(p1).then(function () {
+          /* بقى له كلمة سر: مفيش لزمة نفضل نعرض البطاقة */
+          try { sessionStorage.removeItem('bk:otp'); } catch (e3) {}
           ADM.passMsg = t('supPassOk'); render();
         }).catch(function (e2) {
           ADM.passErr = admErr(e2); render();
