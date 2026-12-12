@@ -61,7 +61,8 @@
   function money(n) { return Number(n).toLocaleString('en-US'); }
   /* لينك الطلب الكامل — الزائر يحتفظ به ويرجع للطلب من أي جهاز */
   function orderUrl(id) {
-    return location.origin + location.pathname + '#/order/' + id;
+    var base = location.origin + location.pathname.replace(/index\.html$/, '');
+    return base + '#/order/' + id;
   }
   function num(n) {
     n = Number(n);
