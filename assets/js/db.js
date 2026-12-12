@@ -11,7 +11,7 @@ window.BEITAK = (function () {
 
   var cfg = window.BEITAK_CONFIG || {};
   var PLACEHOLDER = /PASTE-|YOUR-/i;
-  var LIB_SRC = 'assets/vendor/supabase.js?v=20261212a';
+  var LIB_SRC = 'assets/vendor/supabase.js?v=20261212b';
   var _client = null;
   var _lib = null;
 

@@ -1347,7 +1347,7 @@
     if ((p0 === 'admin' || p0 === 'supplier') && !adminMod() && !DB.adminFailed) {
       if (!DB.adminLoading) {
         DB.adminLoading = true;
-        loadScript('assets/js/app-admin.js?v=20261212a').catch(function () { DB.adminFailed = true; }).then(function () {
+        loadScript('assets/js/app-admin.js?v=20261212b').catch(function () { DB.adminFailed = true; }).then(function () {
           DB.adminLoading = false;
           render();
         });
