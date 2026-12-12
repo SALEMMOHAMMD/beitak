@@ -173,7 +173,7 @@
     noscript: ['الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.', 'This site needs JavaScript. Reach us on WhatsApp 01283948336.'],
 
     heroEyebrow: ['أدوات صحية — توصيل لكل المحافظات', 'Sanitary ware — delivered across Egypt'],
-    heroH1: ['كل حاجة للحمام، من مورد واحد', 'Everything for the bathroom, from one supplier'],
+    heroH1: ['بيتك يبدأ من التفاصيل', 'Your home begins with the details'],
     heroP: ['سماعات دش، مخارج دفن، صفايات شاور، إكسسوارات، ومرايات بإضاءة. قطع صغيرة بتتشحن لكل المحافظات، والسعر والتوفر بنأكدهم معاك على واتساب قبل الشحن.',
       'Shower sets, concealed outlets, linear drains, accessories and backlit mirrors. Small pieces we ship to every governorate. Price and stock are confirmed with you on WhatsApp before we ship.'],
     ctaBrowse: ['اتفرج على المنتجات', 'Browse the products'],
@@ -1341,7 +1341,7 @@
     if ((p0 === 'admin' || p0 === 'supplier') && !adminMod() && !DB.adminFailed) {
       if (!DB.adminLoading) {
         DB.adminLoading = true;
-        loadScript('assets/js/app-admin.js').catch(function () { DB.adminFailed = true; }).then(function () {
+        loadScript('assets/js/app-admin.js?v=20261212a').catch(function () { DB.adminFailed = true; }).then(function () {
           DB.adminLoading = false;
           render();
         });
@@ -1351,9 +1351,8 @@
       return;
     }
     var brand = pick(STORE.nameAr, STORE.nameEn);
-    var tag = pick(STORE.taglineAr, STORE.taglineEn);
     var html = '';
-    var title = brand + ' — ' + tag;
+    var title = brand;
     var hasBar = false;
     var isAdmin = false;
 

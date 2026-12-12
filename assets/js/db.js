@@ -11,7 +11,7 @@ window.BEITAK = (function () {
 
   var cfg = window.BEITAK_CONFIG || {};
   var PLACEHOLDER = /PASTE-|YOUR-/i;
-  var LIB_SRC = 'assets/vendor/supabase.js';
+  var LIB_SRC = 'assets/vendor/supabase.js?v=20261212a';
   var _client = null;
   var _lib = null;
 
@@ -127,7 +127,12 @@ window.BEITAK = (function () {
       return sb.auth.signUp({
         email: email,
         password: password,
-        options: { data: { full_name: fullName || '', phone: phone || '' } }
+        options: {
+          /* اللينك في الإيميل لازم يرجع على نفس الصفحة اللي فيها الموقع،
+             مش على الدومين بس، وإلا العميل بيلاقي 404 بعد ما يأكد حسابه */
+          emailRedirectTo: location.origin + location.pathname,
+          data: { full_name: fullName || '', phone: phone || '' }
+        }
       }).then(function (res) {
         if (res.error) throw res.error;
         return res.data;
