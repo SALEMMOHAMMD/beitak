@@ -92,6 +92,20 @@
     return ITEMS.filter(function (p) { return p.cat === slug; });
   }
   function pName(p) { return pick(p.nameAr, p.nameEn); }
+  /* بحث عربي مرن: بيشيل التشكيل والتطويل وبيوحّد الألف والهمزة والتاء المربوطة والياء */
+  function normTxt(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A')
+      .replace(/\u0629/g, '\u0647').replace(/\u0624/g, '\u0648')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  /* نص البحث للصنف: الاسم بالعربي والإنجليزي + الكود، بالحروف المطبوعة */
+  function searchBlob(p) {
+    var code = String(p.code == null ? '' : p.code);
+    return normTxt([p.nameAr, p.nameEn, code, code.replace(/\s+/g, '')].join(' '));
+  }
   function imgList(p) {
     return String(p.img || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
   }
@@ -546,7 +560,7 @@
 
   function card(p) {
     var im = imgList(p);
-    return '<div class="card">' +
+    return '<div class="card" data-s="' + esc(searchBlob(p)) + '">' +
       '<a class="card-link" href="#/p/' + p.slug + '">' +
         '<div class="card-fig">' +
           '<img src="' + imgAttr(im[0]) + '"' + imgSet(im[0]) + ' alt="' + esc(pick(p.altAr, p.altEn)) + '" loading="lazy" decoding="async" width="400" height="500">' +
@@ -694,8 +708,16 @@
       '<div class="page-head"><span class="eyebrow">' + (isAll ? t('shop') : t('categoryWord')) + '</span>' +
         '<h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>' +
       (isAll ? '' : '<div style="margin:14px 0 0"><a class="sec-link" href="#/c/all">' + t('allProducts') + ' ' + ICO.arrow() + '</a></div>') +
-      '<div class="grid" style="margin-top:22px">' +
+      '<div class="cat-search">' +
+        '<input id="catSearch" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('searchPh')) + '" aria-label="' + esc(t('searchPh')) + '">' +
+        '<button type="button" class="cat-search-x" id="catSearchClear" hidden aria-label="' + esc(t('searchClear')) + '">\u2715</button>' +
+      '</div>' +
+      '<p class="search-meta" id="searchMeta" hidden></p>' +
+      '<div class="grid" id="catGrid" style="margin-top:22px">' +
         (list.length ? list.map(card).join('') : skeletonCards(6)) + '</div>' +
+      '<div class="search-empty" id="searchEmpty" hidden><h2>' + t('searchEmptyT') + '</h2>' +
+        '<p>' + t('searchEmptyP') + '</p>' +
+        '<button type="button" class="btn btn-ink" id="catSearchAll">' + t('allProducts') + '</button></div>' +
       '<div style="height:20px"></div>' +
     '</div>';
   }
@@ -901,6 +923,11 @@
     checkoutNeedLogin: ['سجّل دخول الأول عشان نربط الطلب بحسابك وتقدر تتابعه.', 'Sign in first so the order is tied to your account and you can follow it.'],
     checkoutEmpty: ['السلة فاضية، ضيف قطعة الأول.', 'Your cart is empty. Add a piece first.'],
     checkoutSending: ['بنأكد طلبك…', 'Placing your order…'],
+    searchPh: ['ابحث بالاسم أو الكود', 'Search by name or code'],
+    searchClear: ['مسح البحث', 'Clear search'],
+    searchCount: ['نتيجة', 'results'],
+    searchEmptyT: ['مفيش منتج بالاسم ده', 'No product matches'],
+    searchEmptyP: ['جرّب كلمة تانية، أو الكود اللي على العلبة.', 'Try another word, or the code on the box.'],
     checkoutUnpricedT: ['القطع دي لسه من غير سعر', 'These pieces have no price yet'],
     checkoutUnpricedP: ['القطع دي سعرها بيتأكد من المورد، فمش بتتطلب من السلة. ابعتلنا على واتساب ونجيبلك السعر.', 'These pieces are priced by the supplier, so they cannot be ordered from the cart. Message us on WhatsApp and we will come back with the price.'],
 
@@ -1492,6 +1519,44 @@
     }).catch(function () {});
   }
 
+  /* بحث المعرض: بيفلتر الكروت اللي مرسومة أصلاً — مفيش أي طلب للسيرفر ولا إعادة رسم */
+  function initCatSearch() {
+    var box = document.getElementById('catSearch');
+    if (!box) return;
+    var grid = document.getElementById('catGrid');
+    var meta = document.getElementById('searchMeta');
+    var empty = document.getElementById('searchEmpty');
+    var clear = document.getElementById('catSearchClear');
+    var allBtn = document.getElementById('catSearchAll');
+    var timer = null;
+    function run() {
+      var q = normTxt(box.value);
+      var cards = grid ? grid.querySelectorAll('.card') : [];
+      var shown = 0;
+      for (var i = 0; i < cards.length; i++) {
+        var hit = !q || String(cards[i].getAttribute('data-s') || '').indexOf(q) > -1;
+        cards[i].hidden = !hit;
+        if (hit) shown++;
+      }
+      if (clear) clear.hidden = !q;
+      if (meta) {
+        meta.hidden = !q;
+        meta.textContent = q ? num(shown) + ' ' + t('searchCount') : '';
+      }
+      if (empty) empty.hidden = !(q && !shown);
+      if (grid) grid.hidden = !!(q && !shown);
+    }
+    box.addEventListener('input', function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, 120);
+    });
+    box.addEventListener('search', run);
+    if (clear) clear.addEventListener('click', function () { box.value = ''; run(); box.focus(); });
+    if (allBtn) allBtn.addEventListener('click', function () { box.value = ''; run(); box.focus(); });
+    /* الرجوع للصفحة بنفس الكلمة: بنعيد الفلتر على طول */
+    run();
+  }
+
   function initCheckout() {
     var form = document.getElementById('checkoutForm');
     if (!form) return;
@@ -1826,6 +1891,7 @@
     var form = document.getElementById('quoteForm');
     if (form) initQuote(form);
 
+    initCatSearch();
     initCart();
     initCheckout();
     initAccount();
@@ -2133,5 +2199,5 @@
     });
 
   /* كل الدوال المشتركة اللي ملف لوحة التحكم بيستخدمها */
-  window.BK = { admin: null, render: render, APP_VER: APP_VER, admSkeleton: admSkeletonHtml, hasSessionKey: hasSessionKey, CATS: CATS, DB: DB, ICO: ICO, IMG: IMG, ITEMS: ITEMS, LANG: LANG, LS_ADMIN: LS_ADMIN, LS_CART: LS_CART, LS_LANG: LS_LANG, LS_PROD: LS_PROD, MSG: MSG, T: T, T2: T2, app: app, applyStatic: applyStatic, card: card, cartAdd: cartAdd, cartCount: cartCount, cartDrop: cartDrop, cartGet: cartGet, cartLines: cartLines, cartQty: cartQty, cartSet: cartSet, cartSum: cartSum, cat: cat, catName: catName, dbErrText: dbErrText, dbLoad: dbLoad, esc: esc, fmtDate: fmtDate, head: head, imgAttr: imgAttr, imgList: imgList, imgSet: imgSet, imgSrc: imgSrc, inCat: inCat, loadProducts: loadProducts, money: money, need: need, num: num, pName: pName, pick: pick, pieces: pieces, prod: prod, refreshMe: refreshMe, retry: retry, roleLabel: roleLabel, safeUrl: safeUrl, setLang: setLang, sheet: sheet, shipRows: shipRows, specsOf: specsOf, statusLabel: statusLabel, t: t, updateCartBadge: updateCartBadge, view404: view404, viewAccount: viewAccount, viewCart: viewCart, viewCategory: viewCategory, viewCheckout: viewCheckout, viewHome: viewHome, viewOrder: viewOrder, viewProduct: viewProduct, viewQuote: viewQuote, viewShipping: viewShipping, waLink: waLink };
+  window.BK = { admin: null, render: render, APP_VER: APP_VER, admSkeleton: admSkeletonHtml, hasSessionKey: hasSessionKey, CATS: CATS, DB: DB, ICO: ICO, IMG: IMG, ITEMS: ITEMS, LANG: LANG, LS_ADMIN: LS_ADMIN, LS_CART: LS_CART, LS_LANG: LS_LANG, LS_PROD: LS_PROD, MSG: MSG, T: T, T2: T2, app: app, applyStatic: applyStatic, card: card, cartAdd: cartAdd, cartCount: cartCount, cartDrop: cartDrop, cartGet: cartGet, cartLines: cartLines, cartQty: cartQty, cartSet: cartSet, cartSum: cartSum, cat: cat, catName: catName, dbErrText: dbErrText, dbLoad: dbLoad, esc: esc, fmtDate: fmtDate, head: head, imgAttr: imgAttr, imgList: imgList, imgSet: imgSet, imgSrc: imgSrc, inCat: inCat, loadProducts: loadProducts, money: money, need: need, num: num, pName: pName, normTxt: normTxt, searchBlob: searchBlob, pick: pick, pieces: pieces, prod: prod, refreshMe: refreshMe, retry: retry, roleLabel: roleLabel, safeUrl: safeUrl, setLang: setLang, sheet: sheet, shipRows: shipRows, specsOf: specsOf, statusLabel: statusLabel, t: t, updateCartBadge: updateCartBadge, view404: view404, viewAccount: viewAccount, viewCart: viewCart, viewCategory: viewCategory, viewCheckout: viewCheckout, viewHome: viewHome, viewOrder: viewOrder, viewProduct: viewProduct, viewQuote: viewQuote, viewShipping: viewShipping, waLink: waLink };
 })();

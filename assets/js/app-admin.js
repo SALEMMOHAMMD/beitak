@@ -6,6 +6,7 @@
 (function (BK) {
   'use strict';
 
+  var normTxt = BK.normTxt, searchBlob = BK.searchBlob;
   var CATS = BK.CATS, DB = BK.DB, ICO = BK.ICO, IMG = BK.IMG, ITEMS = BK.ITEMS, LANG = BK.LANG, LS_ADMIN = BK.LS_ADMIN, LS_CART = BK.LS_CART, LS_LANG = BK.LS_LANG, LS_PROD = BK.LS_PROD, MSG = BK.MSG, T = BK.T, T2 = BK.T2, app = BK.app, applyStatic = BK.applyStatic, card = BK.card, cartAdd = BK.cartAdd, cartCount = BK.cartCount, cartDrop = BK.cartDrop, cartGet = BK.cartGet, cartLines = BK.cartLines, cartQty = BK.cartQty, cartSet = BK.cartSet, cartSum = BK.cartSum, cat = BK.cat, catName = BK.catName, dbErrText = BK.dbErrText, dbLoad = BK.dbLoad, esc = BK.esc, fmtDate = BK.fmtDate, head = BK.head, imgAttr = BK.imgAttr, imgList = BK.imgList, imgSet = BK.imgSet, imgSrc = BK.imgSrc, inCat = BK.inCat, loadProducts = BK.loadProducts, money = BK.money, need = BK.need, num = BK.num, pName = BK.pName, pick = BK.pick, pieces = BK.pieces, prod = BK.prod, refreshMe = BK.refreshMe, render = BK.render, retry = BK.retry, admSkeleton = BK.admSkeleton, hasSessionKey = BK.hasSessionKey, roleLabel = BK.roleLabel, safeUrl = BK.safeUrl, setLang = BK.setLang, sheet = BK.sheet, shipRows = BK.shipRows, specsOf = BK.specsOf, statusLabel = BK.statusLabel, t = BK.t, updateCartBadge = BK.updateCartBadge, view404 = BK.view404, viewAccount = BK.viewAccount, viewCart = BK.viewCart, viewCategory = BK.viewCategory, viewCheckout = BK.viewCheckout, viewHome = BK.viewHome, viewOrder = BK.viewOrder, viewProduct = BK.viewProduct, viewQuote = BK.viewQuote, viewShipping = BK.viewShipping, waLink = BK.waLink;
 
   /* ==================================================================
@@ -142,6 +143,14 @@
     '</form>';
   }
 
+  /* صورة مصغّرة للصف: نسخة 400 البسيطة، lazy، وبديل محايد لو المنتج من غير صورة */
+  function admThumb(p) {
+    var first = imgList(p)[0];
+    if (!first) return '<span class="adm-ph" aria-hidden="true"></span>';
+    return '<img src="' + imgAttr(first) + '"' + imgSet(first, '46px') +
+      ' sizes="46px" width="46" height="58" alt="" loading="lazy" decoding="async">';
+  }
+
   /* ---------------- قائمة المنتجات ---------------- */
   function viewAdmProducts() {
     var list = DB.adminProducts;
@@ -151,8 +160,8 @@
     if (list === null) return DB.failed.adminProducts ? '' : '<p class="muted">' + t('admPending') + '</p>';
     if (!list.length) return '<p class="adm-empty">' + t('admEmpty') + '</p>';
     var rows = list.map(function (p) {
-      return '<tr class="' + (p.active === false ? 'is-off' : '') + '">' +
-        '<td class="adm-thumb"><img src="' + imgAttr(imgList(p)[0]) + '" alt="" loading="lazy"></td>' +
+      return '<tr class="' + (p.active === false ? 'is-off' : '') + '" data-s="' + esc(searchBlob(p)) + '">' +
+        '<td class="adm-thumb">' + admThumb(p) + '</td>' +
         '<td data-label="' + t('admProduct') + '"><b>' + esc(p.nameAr || p.nameEn) + '</b><span>' + esc(p.nameEn) + '</span></td>' +
         '<td data-label="' + t('admCode') + '" dir="ltr">' + esc(p.code || '—') + '</td>' +
         '<td data-label="' + t('admPrice') + '" dir="ltr">' + (p.price ? money(p.price) : '<i>' + t('admPriceEmpty') + '</i>') + '</td>' +
@@ -172,7 +181,8 @@
         '</td>' +
       '</tr>';
     }).join('');
-    return '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+    return '<p class="search-meta" id="admSearchMeta" hidden></p>' +
+      '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
       '<th></th><th>' + t('admProduct') + '</th><th>' + t('admCode') + '</th><th>' + t('admPrice') + '</th>' +
       '<th>' + t('admCat') + '</th><th>' + t('admStock') + '</th><th>' + t('admActive') + '</th><th>' + t('admFeatured') + '</th><th></th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -448,7 +458,8 @@
         ? '<div class="adm-toolbar"><button type="button" class="btn btn-ghost btn-sm" id="admReloadOrders">' + t('admRefresh') + '</button></div>'
         : '') +
       (tab === 'products'
-        ? '<div class="adm-toolbar"><button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
+        ? '<div class="adm-toolbar"><input type="search" class="adm-search" id="admProdSearch" placeholder="' + esc(t('searchPh')) + '" aria-label="' + esc(t('searchPh')) + '" autocomplete="off">' +
+          '<button type="button" class="btn btn-ink btn-sm" id="admAdd">' + t('admAdd') + '</button>' +
           (BEITAK.isStaff(DB.me.role) ? '<button type="button" class="btn btn-ghost btn-sm" id="admImport">' + t('impOpen') + '</button>' : '') +
           '<button type="button" class="btn btn-ghost btn-sm" id="admReload">' + t('admRefresh') + '</button></div>'
         : '') +
@@ -783,6 +794,27 @@
   /* ---------------- السلة / الطلب / الحساب ---------------- */
 
 
+
+  /* بحث في تبويب المنتجات: بيفلتر صفوف الجدول المرسومة، من غير أي طلب للسيرفر */
+  function filterAdmRows(q) {
+    var rows = document.querySelectorAll('.adm-table tbody tr[data-s]');
+    var needle = normTxt(q);
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var hit = !needle || String(rows[i].getAttribute('data-s') || '').indexOf(needle) > -1;
+      rows[i].hidden = !hit;
+      if (hit) shown++;
+    }
+    var meta = document.getElementById('admSearchMeta');
+    if (meta) { meta.hidden = !needle; meta.textContent = needle ? num(shown) + ' ' + t('searchCount') : ''; }
+  }
+  var admSearchTimer = null;
+  document.addEventListener('input', function (e) {
+    if (!e.target || e.target.id !== 'admProdSearch') return;
+    var v = e.target.value;
+    window.clearTimeout(admSearchTimer);
+    admSearchTimer = window.setTimeout(function () { filterAdmRows(v); }, 120);
+  });
 
   BK.admin = { view: viewAdmin, init: initAdmin };
 })(window.BK);
