@@ -28,8 +28,8 @@ const STORE = {
   "nameEn": "Beitak",
   "taglineAr": "أدوات صحية",
   "taglineEn": "Sanitary ware",
-  "whatsapp": "201283948336",
-  "phoneDisplay": "01283948336",
+  "whatsapp": "201094725433",
+  "phoneDisplay": "01094725433",
   "shippingDaysAr": "٢–٥ أيام عمل",
   "shippingDaysEn": "2–5 working days",
   "adminPass": "beitak2026"

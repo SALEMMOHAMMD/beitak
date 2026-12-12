@@ -170,7 +170,7 @@
     footNote2: ['الصور توضيحية لحد ما صور كتالوج ألفا توصل. الأكواد والأسعار المعروضة منشورة من موزع معتمد، والسعر النهائي بنأكده على واتساب.',
       'Images are illustrative until ALFA catalogue photos arrive. The codes and prices shown are published by an authorised dealer; we confirm the final price on WhatsApp.'],
     footAdmin: ['لوحة التحكم', 'Admin'],
-    noscript: ['الموقع محتاج JavaScript. كلمنا على واتساب 01283948336.', 'This site needs JavaScript. Reach us on WhatsApp 01283948336.'],
+    noscript: ['الموقع محتاج JavaScript. كلمنا على واتساب 01094725433.', 'This site needs JavaScript. Reach us on WhatsApp 01094725433.'],
 
     heroEyebrow: ['توصيل لكل المحافظات', 'Delivered across Egypt'],
     heroH1: ['بيتك يبدأ من التفاصيل', 'Your home begins with the details'],
